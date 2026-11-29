@@ -2,8 +2,29 @@
 import { readFile, stat, readdir } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { reviewSvelte, MAX_SOURCE_LENGTH } from './review.js';
+import { checkProject, readBaseline } from './project.js';
 
 const paths = process.argv.slice(2);
+if (paths[0] === '--project') {
+  try {
+    if (paths.length !== 2) throw new Error('Usage: lawcast-design-check --project FRONTEND');
+    const root = resolve(paths[1]);
+    const result = await checkProject(
+      root,
+      await readBaseline(join(root, 'design-review-baseline.json')),
+    );
+    await new Promise<void>((resolve, reject) => {
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`, (error) => {
+        if (error) reject(error);
+        else resolve();
+      });
+    });
+    process.exit(result.passed ? 0 : 1);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(2);
+  }
+}
 if (!paths.length) {
   console.error('Usage: lawcast-design-check FILE.svelte [FILE_OR_DIRECTORY ...]');
   process.exit(2);

@@ -20,7 +20,8 @@ export function getDesignSystem<T extends DesignTopic = 'all'>(topic: T = 'all' 
     classes: {
       defined: snapshot.classes,
       observed: snapshot.observedClasses,
-      note: 'Observed classes include styling hooks, not necessarily CSS definitions.',
+      hooks: policy.classHooks,
+      note: 'Observed names are diagnostic only and never authorize classes. Reuse defined CSS classes, component-local CSS or explicitly approved policy hooks.',
     },
     components: snapshot.components,
     patterns: policy.principles,

@@ -49,6 +49,7 @@ export type RuleId =
   | 'svelte';
 export interface Policy {
   version: number;
+  classHooks: Record<string, { reason: string; evidence: string[] }>;
   principles: { id: string; guidance: string; evidence: string[] }[];
   manualChecks: string[];
   rules: { id: RuleId; severity: 'error' | 'review'; fix: string }[];
