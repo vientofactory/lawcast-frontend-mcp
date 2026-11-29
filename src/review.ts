@@ -126,9 +126,21 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
     const checkClasses = (text: string, offset: number) => {
       for (const value of text.split(/\s+/).filter(Boolean)) {
         const utility = baseUtility(value);
+        const hook = Object.hasOwn(policy.classHooks, utility)
+          ? policy.classHooks[utility]
+          : undefined;
+        const approvedHook =
+          typeof hook?.reason === 'string' &&
+          hook.reason.trim().length > 0 &&
+          Array.isArray(hook.evidence) &&
+          hook.evidence.length > 0 &&
+          hook.evidence.every(
+            (reference) => typeof reference === 'string' && reference.trim().length > 0,
+          );
         if (
           utility.startsWith('lc-') &&
-          !snapshot.observedClasses.includes(utility) &&
+          !snapshot.classes.includes(utility) &&
+          !approvedHook &&
           !localClasses.has(utility)
         )
           add('unknown-class', `Unknown class ${utility}.`, offset);
@@ -176,7 +188,7 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
             /^(?:lc-link|lc-card-list-link|lc-text-(?:accent|info|on-accent)|underline|decoration-.+)$/.test(
               utility,
             )) ||
-          (/hover:|focus:|focus-visible:|group-hover|group-focus/.test(value) &&
+          (/hover:|group-hover/.test(value) &&
             /^(?:text-|bg-|.*(?:translate|scale|rotate)-|underline)/.test(utility)) ||
           (title && /^text-[[(].*--lc-text-accent/.test(utility))
         )
@@ -202,6 +214,7 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
           'Retired list link class lc-card-list-link.',
           'start' in node ? Number(node.start) : 0,
         );
+      if (classNames.includes('lc-flat-list-row')) checkListClasses(node, false);
       if (classNames.includes('lc-list-link')) {
         checkListClasses(node);
         if ('fragment' in node) walk(node.fragment, (child) => checkListClasses(child, false));

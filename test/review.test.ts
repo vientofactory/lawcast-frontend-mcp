@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { reviewSvelte } from '../src/review.js';
-import { getComponent, getDesignSystem, snapshot } from '../src/design.js';
+import { getComponent, getDesignSystem, snapshot, policy } from '../src/design.js';
 
 const valid =
   '<button type="button" data-testid="save" class="lc-button-primary min-h-11">저장</button>';
@@ -229,4 +229,49 @@ test('list rows have no pointer-hover rules and preserve button hover and keyboa
         rule.declarations.some((decl) => decl.property === 'outline'),
     ),
   );
+});
+
+test('rejects hover overrides on list rows while preserving independent controls and keyboard focus', () => {
+  for (const utility of [
+    'hover:bg-[var(--lc-surface-hover)]',
+    'md:hover:text-[var(--lc-text-accent)]',
+    'group-hover:translate-x-1',
+  ])
+    assert.ok(
+      rules(`<div class="lc-flat-list-row ${utility}">Row</div>`).includes('list-interaction'),
+    );
+  assert.equal(
+    reviewSvelte(
+      '<div class="lc-flat-list-row focus-within:bg-[var(--lc-surface-hover)]"><button data-testid="secondary" class="hover:bg-[var(--lc-surface-hover)]">Action</button></div>',
+    ).verdict,
+    'pass',
+  );
+});
+
+test('uses CSS definitions and explicit policy hooks rather than observed names', () => {
+  assert.equal(
+    reviewSvelte('<div class="lc-brand-arc lc-text-primary">Marker</div>').verdict,
+    'pass',
+  );
+  assert.ok(
+    rules('<div class="lc-surface-primary">Token names are not classes</div>').includes(
+      'unknown-class',
+    ),
+  );
+  const classes = getDesignSystem('classes').classes;
+  assert.ok(classes.hooks['lc-brand-arc'].reason);
+  assert.ok(classes.hooks['lc-brand-arc'].evidence.length);
+  assert.ok(!Object.hasOwn(classes.hooks, 'lc-this-class-is-not-defined'));
+});
+
+test('requires rationale and evidence for explicit policy hooks', () => {
+  const name = 'lc-incomplete-policy-hook';
+  try {
+    policy.classHooks[name] = { reason: '', evidence: [] };
+    assert.ok(rules(`<div class="${name}">Probe</div>`).includes('unknown-class'));
+    policy.classHooks[name] = { reason: 'Reviewed marker', evidence: [' '] };
+    assert.ok(rules(`<div class="${name}">Probe</div>`).includes('unknown-class'));
+  } finally {
+    delete policy.classHooks[name];
+  }
 });

@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "principles": [
     {
       "id": "palette",
@@ -104,6 +104,11 @@
         "frontend/.githooks/pre-commit",
         "AGENTS.md: Frontend Playwright commit gate"
       ]
+    },
+    {
+      "id": "class-authority",
+      "guidance": "Only actual CSS definitions, component-local CSS and explicitly reviewed classHooks authorize lc-* names. observedClasses is diagnostic inventory, never an allowlist. Snapshot regeneration must not approve candidate markup. Collect every Svelte and CSS file below src, regardless of component placement. Adding a policy hook requires independent rationale and evidence; never derive hooks from candidate observations.",
+      "evidence": ["src/review.ts", "src/snapshot.ts", "design/policy.json: classHooks"]
     }
   ],
   "manualChecks": [
@@ -123,7 +128,7 @@
     {
       "id": "unknown-class",
       "severity": "error",
-      "fix": "Reuse a documented lc-* class or define the component-local lc-* class explicitly."
+      "fix": "Reuse a defined shared CSS class, a component-local CSS class or an independently reviewed policy classHook. Observed markup is not approval."
     },
     {
       "id": "raw-color",
@@ -180,5 +185,74 @@
       "severity": "error",
       "fix": "Remove the icon-only background/chip, radius and padding. Keep the glyph semantic color, button hit area, stateful controls and surrounding status content."
     }
-  ]
+  ],
+  "classHooks": {
+    "lc-announcement-list": {
+      "reason": "Existing announcement-list selector used by palette regression tests.",
+      "evidence": ["src/routes/announcements/+page.svelte:40", "e2e/open-layout.spec.ts:1273"]
+    },
+    "lc-brand-arc": {
+      "reason": "Existing brand silhouette selector used by the PWA regression suite.",
+      "evidence": ["src/lib/components/BrandLogo.svelte:107", "e2e/pwa.spec.ts:485"]
+    },
+    "lc-brand-dot": {
+      "reason": "Existing brand dot selector used by the PWA regression suite.",
+      "evidence": ["src/lib/components/BrandLogo.svelte:128", "e2e/pwa.spec.ts:488"]
+    },
+    "lc-brand-letter": {
+      "reason": "Existing brand letter selector used by the PWA regression suite.",
+      "evidence": ["src/lib/components/BrandLogo.svelte:117", "e2e/pwa.spec.ts:486"]
+    },
+    "lc-comment-reference": {
+      "reason": "Existing comment-reference control marker; utility classes own its styling.",
+      "evidence": ["src/lib/components/discussions/CommentItem.svelte:220"]
+    },
+    "lc-cookie-consent": {
+      "reason": "Existing consent-region marker; utility classes own its styling.",
+      "evidence": ["src/lib/components/CookieConsentBanner.svelte:141"]
+    },
+    "lc-cookie-consent-card": {
+      "reason": "Existing consent-card marker; utility classes own its styling.",
+      "evidence": ["src/lib/components/CookieConsentBanner.svelte:144"]
+    },
+    "lc-facts-list": {
+      "reason": "Existing detail facts-region marker; shared fact rows own styling.",
+      "evidence": ["src/routes/notices/[num]/+page.svelte:1136"]
+    },
+    "lc-main--detail": {
+      "reason": "Existing detail-page main-region marker; shared lc-main owns layout styling.",
+      "evidence": ["src/routes/notices/[num]/+page.svelte:826"]
+    },
+    "lc-md": {
+      "reason": "Host styling boundary defined globally by the shared MarkdownBody component.",
+      "evidence": [
+        "src/lib/components/MarkdownBody.svelte:231",
+        "src/routes/announcements/[id]/+page.svelte:86"
+      ]
+    },
+    "lc-modal-close": {
+      "reason": "Existing shared close-control marker; utility classes own its hit area and styling.",
+      "evidence": ["src/lib/components/ModalCloseButton.svelte:20"]
+    },
+    "lc-pagination-number": {
+      "reason": "Existing pagination label selector used by consumer regression tests.",
+      "evidence": ["src/lib/components/PaginationNav.svelte:89", "e2e/api-consumers.spec.ts:132"]
+    },
+    "lc-search-section": {
+      "reason": "Existing search-region marker shared by the three search surfaces; not a CSS definition.",
+      "evidence": [
+        "src/routes/notices/+page.svelte:652",
+        "src/routes/notices/changes/+page.svelte:421",
+        "src/routes/notices/semantic-search/+page.svelte:327"
+      ]
+    },
+    "lc-statistics-controls": {
+      "reason": "Existing statistics control-region marker; not a CSS definition.",
+      "evidence": ["src/routes/proposals/+page.svelte:441"]
+    },
+    "lc-webhook-guide": {
+      "reason": "Existing webhook-guide region marker; not a CSS definition.",
+      "evidence": ["src/lib/components/WebhookGuide.svelte:32"]
+    }
+  }
 }
