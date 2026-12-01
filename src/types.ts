@@ -40,6 +40,7 @@ export type RuleId =
   | 'decoration'
   | 'list-interaction'
   | 'icon-backplate'
+  | 'async-loading'
   | 'custom-modal'
   | 'missing-testid'
   | 'focus-hidden'

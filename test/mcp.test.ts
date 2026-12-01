@@ -2,6 +2,7 @@ import { getDesignSystem, getComponent } from '../src/design.js';
 import type { ReviewResult } from '../src/types.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
@@ -14,7 +15,10 @@ test('serves tools, resources and prompts over real MCP stdio', async () => {
   const client = new Client({ name: 'lawcast-test', version: '1.0.0' });
   try {
     await client.connect(transport);
-    assert.equal(client.getServerVersion()?.version, '0.1.4');
+    const manifest = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+    ) as { version: string };
+    assert.equal(client.getServerVersion()?.version, manifest.version);
     const tools = await client.listTools();
     assert.deepEqual(tools.tools.map((item) => item.name).sort(), [
       'get_component',
@@ -51,6 +55,18 @@ test('serves tools, resources and prompts over real MCP stdio', async () => {
     ).patterns;
     assert.ok(principles.some((item) => item.id === 'list-interaction'));
     assert.ok(principles.some((item) => item.id === 'icon-backplate'));
+    assert.ok(principles.some((item) => item.id === 'async-loading'));
+    const loadingViolation = await client.callTool({
+      name: 'review_svelte',
+      arguments: {
+        source: '<div data-loading-skeleton><button data-testid="fake">Fake action</button></div>',
+      },
+    });
+    assert.ok(
+      (loadingViolation.structuredContent as ReviewResult).findings.some(
+        (finding) => finding.rule === 'async-loading',
+      ),
+    );
     assert.ok(
       principles.some(
         (item) =>

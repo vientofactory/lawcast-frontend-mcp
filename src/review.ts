@@ -291,6 +291,63 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
           .filter((attr): attr is AST.Attribute => attr.type === 'Attribute')
           .map((attr) => [attr.name, attr]),
       );
+      if (attrs.has('data-loading-region') && !attrs.has('aria-busy'))
+        add('async-loading', 'Marked loading regions require aria-busy.', node.start);
+      if (attrs.has('data-loading-skeleton')) {
+        if (strings(attrs.get('aria-hidden')?.value) !== 'true')
+          add('async-loading', 'Skeleton placeholders must be aria-hidden="true".', node.start);
+        const inspectSkeleton = (child: AST.SvelteNode) => {
+          if (child.type !== 'RegularElement') return;
+          const attributes = child.attributes.filter(
+            (attr): attr is AST.Attribute => attr.type === 'Attribute',
+          );
+          if (
+            ['button', 'a', 'input', 'select', 'textarea', 'summary'].includes(child.name) ||
+            attributes.some(
+              (attr) =>
+                attr.name === 'tabindex' ||
+                (attr.name === 'contenteditable' && strings(attr.value) !== 'false') ||
+                (attr.name === 'role' &&
+                  [
+                    'status',
+                    'alert',
+                    'button',
+                    'link',
+                    'checkbox',
+                    'radio',
+                    'switch',
+                    'textbox',
+                    'combobox',
+                    'listbox',
+                    'menuitem',
+                    'slider',
+                    'spinbutton',
+                    'tab',
+                    'treeitem',
+                  ].includes(strings(attr.value))),
+            )
+          )
+            add(
+              'async-loading',
+              'Skeleton placeholders cannot contain controls or live regions.',
+              child.start,
+            );
+          for (const value of classesOf(child).split(/\s+/)) {
+            if (
+              baseUtility(value).startsWith('animate-') &&
+              baseUtility(value) !== 'animate-none' &&
+              !value.split(':').includes('motion-safe')
+            )
+              add(
+                'async-loading',
+                'Skeleton animation utilities require motion-safe:.',
+                child.start,
+              );
+          }
+        };
+        inspectSkeleton(node);
+        walk(node.fragment, inspectSkeleton);
+      }
       if (node.name === 'dialog' || strings(attrs.get('role')?.value) === 'dialog')
         add('custom-modal', 'Custom dialog detected.', node.start);
       if (

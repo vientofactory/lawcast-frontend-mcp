@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "principles": [
     {
       "id": "palette",
@@ -109,6 +109,16 @@
       "id": "class-authority",
       "guidance": "Only actual CSS definitions, component-local CSS and explicitly reviewed classHooks authorize lc-* names. observedClasses is diagnostic inventory, never an allowlist. Snapshot regeneration must not approve candidate markup. Collect every Svelte and CSS file below src, regardless of component placement. Adding a policy hook requires independent rationale and evidence; never derive hooks from candidate observations.",
       "evidence": ["src/review.ts", "src/snapshot.ts", "design/policy.json: classHooks"]
+    },
+    {
+      "id": "async-loading",
+      "guidance": "Keep ancillary first-open and append loading local to its disclosure, below a stable section heading. Use the same flat record skeleton for both phases, semantic neutral surfaces, and motion-safe animation. Mark skeleton roots data-loading-skeleton and aria-hidden=\"true\"; never add interactive placeholder controls. Mark busy containers data-loading-region with aria-busy. Put a concise polite status outside the busy/hidden subtree. Do not show zero/empty or comparison controls before data is ready; retain existing records during append and distinguish errors with an explicit retry. Verify light/dark, 320px, 200% text, reduced motion, delayed/failed reads and focus stability in Playwright.",
+      "evidence": [
+        "src/lib/components/RevisionHistorySkeleton.svelte",
+        "src/lib/components/NoticeChangeTimeline.svelte",
+        "e2e/api-consumers.spec.ts",
+        "e2e/revision-history-pagination.spec.ts"
+      ]
     }
   ],
   "manualChecks": [
@@ -184,6 +194,11 @@
       "id": "icon-backplate",
       "severity": "error",
       "fix": "Remove the icon-only background/chip, radius and padding. Keep the glyph semantic color, button hit area, stateful controls and surrounding status content."
+    },
+    {
+      "id": "async-loading",
+      "severity": "error",
+      "fix": "Use aria-busy on data-loading-region; hide data-loading-skeleton from assistive technology, remove placeholder controls/live roles and guard animation utilities with motion-safe:. Verify status placement, phase transitions and visual hierarchy in the browser."
     }
   ],
   "classHooks": {
