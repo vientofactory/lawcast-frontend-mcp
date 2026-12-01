@@ -7,6 +7,67 @@ import { getComponent, getDesignSystem, snapshot, policy } from '../src/design.j
 const valid =
   '<button type="button" data-testid="save" class="lc-button-primary min-h-11">저장</button>';
 const rules = (source: string): string[] => reviewSvelte(source).findings.map((item) => item.rule);
+
+test('requires a busy state on an explicitly marked asynchronous loading region', () => {
+  assert.ok(
+    rules('<div data-loading-region data-testid="loading"></div>').includes('async-loading'),
+  );
+  assert.ok(
+    !rules('<div data-loading-region data-testid="loading" aria-busy={true}></div>').includes(
+      'async-loading',
+    ),
+  );
+});
+
+test('keeps marked skeletons hidden from assistive technology and free of controls', () => {
+  assert.ok(
+    rules('<div data-loading-skeleton data-testid="skeleton"></div>').includes('async-loading'),
+  );
+  assert.ok(
+    rules(
+      '<div data-loading-skeleton aria-hidden="true"><button data-testid="fake">Fake action</button></div>',
+    ).includes('async-loading'),
+  );
+  assert.ok(
+    !rules(
+      '<div data-loading-skeleton data-testid="skeleton" aria-hidden="true"><div class="h-4 w-24"></div></div>',
+    ).includes('async-loading'),
+  );
+});
+
+test('requires motion-safe animation utilities throughout a marked skeleton subtree', () => {
+  for (const animation of ['animate-pulse', 'sm:animate-spin', 'animate-[pulse_1s_infinite]']) {
+    assert.ok(
+      rules(
+        `<div data-loading-skeleton aria-hidden="true"><div class="${animation}"></div></div>`,
+      ).includes('async-loading'),
+    );
+  }
+  assert.ok(
+    !rules(
+      '<div data-loading-skeleton aria-hidden="true" class="motion-safe:animate-pulse"><div class="motion-safe:sm:animate-spin"></div></div>',
+    ).includes('async-loading'),
+  );
+});
+
+test('allows noninteractive presentation roles but rejects skeleton live regions and keyboard stops', () => {
+  assert.ok(
+    !rules('<div data-loading-skeleton aria-hidden="true" role="presentation"></div>').includes(
+      'async-loading',
+    ),
+  );
+  for (const attribute of [
+    'role="status"',
+    'role="button"',
+    'tabindex="0"',
+    'contenteditable="true"',
+  ])
+    assert.ok(
+      rules(
+        `<div data-loading-skeleton aria-hidden="true"><div ${attribute}></div></div>`,
+      ).includes('async-loading'),
+    );
+});
 test('accepts semantic source and preserves Korean UI text', () =>
   assert.equal(reviewSvelte(valid).verdict, 'pass'));
 test('reports hard-coded palette with responsive variants', () =>
