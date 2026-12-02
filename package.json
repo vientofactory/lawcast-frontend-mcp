@@ -1,6 +1,6 @@
 {
   "name": "lawcast-frontend-mcp",
-  "version": "0.1.9",
+  "version": "0.3.8",
   "description": "Source-backed LawCast design system and Svelte UI guardrails over MCP",
   "private": true,
   "type": "module",
@@ -44,5 +44,15 @@
     "design",
     "LICENSE",
     "README.md"
-  ]
+  ],
+  "exports": {
+    "./layout-audit": {
+      "types": "./dist/src/layout-audit.d.ts",
+      "import": "./dist/src/layout-audit.js"
+    },
+    "./responsive-audit": {
+      "types": "./dist/src/responsive-audit.d.ts",
+      "import": "./dist/src/responsive-audit.js"
+    }
+  }
 }

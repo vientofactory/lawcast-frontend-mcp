@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { snapshot } from './design.js';
@@ -15,6 +16,9 @@ export interface ReviewBaseline {
   schemaVersion: 1;
   files: Record<string, ReviewAllowance>;
 }
+const trustedBaseline: { schemaVersion: 1; files: Record<string, string> } = JSON.parse(
+  await readFile(new URL('../../design/review-allowances.json', import.meta.url), 'utf8'),
+);
 export async function checkProject(directory: string, baseline: ReviewBaseline) {
   if (baseline.schemaVersion !== 1 || !baseline.files || typeof baseline.files !== 'object')
     throw new Error('Invalid design review baseline.');
@@ -29,9 +33,19 @@ export async function checkProject(directory: string, baseline: ReviewBaseline) 
   for (const [filename, entry] of Object.entries(current.sources)) {
     if (!filename.endsWith('.svelte')) continue;
     const result = reviewSvelte(entry.source, filename);
-    const allowance = baseline.files[filename];
+    const allowance = Object.hasOwn(baseline.files, filename)
+      ? baseline.files[filename]
+      : undefined;
     const allowed = Boolean(
+      !result.findings.some(
+        (finding) => finding.rule === 'section-divider' && finding.severity === 'error',
+      ) &&
       allowance &&
+      Object.hasOwn(trustedBaseline.files, filename) &&
+      trustedBaseline.files[filename] ===
+        createHash('sha256')
+          .update(JSON.stringify({ sha256: entry.sha256, findings: result.findings }))
+          .digest('hex') &&
       allowance.sha256 === entry.sha256 &&
       typeof allowance.reason === 'string' &&
       allowance.reason.trim().length &&

@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import type { AST, CompileError } from 'svelte/compiler';
 import type { Finding, RuleId, ReviewResult } from './types.js';
 import { parse, compile } from 'svelte/compiler';
 import postcss from 'postcss';
+import { inspectSectionDividers } from './section-dividers.js';
 import { snapshot, policy } from './design.js';
 
 export const MAX_SOURCE_LENGTH = 120_000;
@@ -68,7 +70,41 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
     add('svelte', `${error.code ?? 'parse'}: ${error.message}`, error.position?.[0] ?? 0);
   }
   if (ast) {
+    if (
+      !ast.instance &&
+      !ast.module &&
+      !ast.css &&
+      !ast.fragment.nodes.some(
+        (node) => node.type !== 'Comment' && (node.type !== 'Text' || node.data.trim().length > 0),
+      )
+    )
+      add(
+        'review-integrity',
+        'No component source was supplied; empty/comment-only input is not UI validation.',
+      );
+    inspectSectionDividers(ast, source, add);
     const localClasses = new Set();
+    const localTokens = new Set<string>();
+    const collectTokens = (text: string, inline = false) => {
+      try {
+        const css = postcss.parse(inline ? `x{${text}}` : text);
+        css.walkDecls((decl) => {
+          if (decl.prop.startsWith('--lc-')) localTokens.add(decl.prop);
+        });
+      } catch {
+        // The normal CSS inspection reports malformed declarations as findings.
+      }
+    };
+    if (ast.css) collectTokens(source.slice(ast.css.content.start, ast.css.content.end));
+    walk(ast.fragment, (node) => {
+      if (!('attributes' in node)) return;
+      for (const attr of node.attributes) {
+        if (attr.type === 'StyleDirective' && attr.name.startsWith('--lc-'))
+          localTokens.add(attr.name);
+        if (attr.type === 'Attribute' && attr.name === 'style' && !isDynamic(attr.value))
+          collectTokens(strings(attr.value), true);
+      }
+    });
     const checkCss = (text: string, offset: number, inline = false) => {
       try {
         const css = postcss.parse(inline ? `x{${text}}` : text);
@@ -101,7 +137,7 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
           )
             add('focus-hidden', 'Focus outline suppressed.', position);
           for (const match of decl.value.matchAll(/var\(\s*(--lc-[\w-]+)/g))
-            if (!Object.hasOwn(snapshot.tokens, match[1]))
+            if (!Object.hasOwn(snapshot.tokens, match[1]) && !localTokens.has(match[1]))
               add('unknown-token', `Unknown token ${match[1]}.`, position);
           if (decl.prop.startsWith('--lc-'))
             add(
@@ -165,7 +201,7 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
         if (utility.includes('[') && !utility.includes('var(--lc-'))
           add('custom-style', `Arbitrary utility ${value} needs review.`, offset);
         for (const match of utility.matchAll(/var\(\s*(--lc-[\w-]+)/g))
-          if (!Object.hasOwn(snapshot.tokens, match[1]))
+          if (!Object.hasOwn(snapshot.tokens, match[1]) && !localTokens.has(match[1]))
             add('unknown-token', `Unknown token ${match[1]}.`, offset);
       }
     };
@@ -348,8 +384,25 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
         inspectSkeleton(node);
         walk(node.fragment, inspectSkeleton);
       }
-      if (node.name === 'dialog' || strings(attrs.get('role')?.value) === 'dialog')
-        add('custom-modal', 'Custom dialog detected.', node.start);
+      if (node.name === 'dialog' || strings(attrs.get('role')?.value) === 'dialog') {
+        // Shared primitives own focus, cancellation and motion; callers must reuse them.
+        const sharedPrimitive =
+          (filename === 'src/lib/components/ModalShell.svelte' &&
+            node.attributes.some(
+              (attr) => attr.type === 'UseDirective' && attr.name === 'modalFocus',
+            )) ||
+          (filename === 'src/lib/components/FilterDialog.svelte' &&
+            node.name === 'dialog' &&
+            attrs.has('oncancel') &&
+            attrs.has('onkeydown'));
+        add(
+          sharedPrimitive ? 'dynamic-style' : 'custom-modal',
+          sharedPrimitive
+            ? 'Shared modal primitive requires focus, cancellation and motion verification.'
+            : 'Custom dialog detected.',
+          node.start,
+        );
+      }
       if (
         ['button', 'a', 'input', 'select', 'textarea', 'summary', 'main', 'nav', 'form'].includes(
           node.name,
@@ -395,6 +448,9 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
   const reviews = findings.filter((item) => item.severity === 'review').length;
   return {
     filename,
+    sourceSha256: createHash('sha256').update(source).digest('hex'),
+    validationStatus: 'static-only',
+    completeSourceVerified: false,
     verdict: errors ? 'fail' : reviews ? 'review' : 'pass',
     errors,
     reviews,

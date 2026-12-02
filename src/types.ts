@@ -34,6 +34,9 @@ export interface Snapshot {
   sources: Record<string, SourceEntry>;
 }
 export type RuleId =
+  | 'review-integrity'
+  | 'section-divider'
+  | 'divider-review'
   | 'unknown-token'
   | 'unknown-class'
   | 'raw-color'
@@ -64,6 +67,9 @@ export interface Finding {
   fix: string;
 }
 export interface ReviewResult {
+  sourceSha256: string;
+  validationStatus: 'static-only';
+  completeSourceVerified: false;
   filename: string;
   verdict: 'pass' | 'fail' | 'review';
   errors: number;

@@ -11,6 +11,7 @@ export function getDesignSystem<T extends DesignTopic = 'all'>(topic: T = 'all' 
     frontendVersion: snapshot.frontendVersion,
     commit: snapshot.commit,
     fingerprint: snapshot.fingerprint,
+    validationStatus: 'reference-only',
     basis: 'Bundled source snapshot; refresh explicitly after frontend changes.',
     limitations:
       'Static checks are not visual/accessibility certification or commit authorization. Run the frontend npm run test:e2e:all gate on unchanged staged source; the tracked frontend pre-commit hook enforces it. MCP itself remains read-only.',
@@ -53,6 +54,8 @@ export function getStyleRules(query: string) {
   const matches = snapshot.cssRules.filter((rule) => rule.selector.includes(query));
   return {
     query,
+    status: matches.length ? 'reference-only' : 'not-found',
+    truncated: matches.length > 30,
     total: matches.length,
     rules: matches.slice(0, 30),
     fingerprint: snapshot.fingerprint,

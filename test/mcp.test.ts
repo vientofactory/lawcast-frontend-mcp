@@ -1,3 +1,4 @@
+import { auditRenderedLayout } from '../src/layout-audit.js';
 import { getDesignSystem, getComponent } from '../src/design.js';
 import type { ReviewResult } from '../src/types.js';
 import test from 'node:test';
@@ -23,10 +24,28 @@ test('serves tools, resources and prompts over real MCP stdio', async () => {
     assert.deepEqual(tools.tools.map((item) => item.name).sort(), [
       'get_component',
       'get_design_system',
+      'get_layout_audit',
+      'get_responsive_audit',
       'get_style_rules',
       'review_svelte',
     ]);
     for (const tool of tools.tools) assert.equal(tool.annotations?.readOnlyHint, true);
+    const layout = await client.callTool({ name: 'get_layout_audit', arguments: {} });
+    const layoutData = layout.structuredContent as { source: string; acceptance: string };
+    assert.equal(layoutData.source, auditRenderedLayout.toString());
+    assert.match(String(layoutData.source), /textRects/);
+    assert.match(String(layoutData.acceptance), /complete light\/dark/);
+
+    const responsive = await client.callTool({ name: 'get_responsive_audit', arguments: {} });
+    const responsiveData = responsive.structuredContent as {
+      cases: { id: string; width: number }[];
+      fixtureImport: string;
+      acceptance: string;
+    };
+    assert.equal(responsiveData.cases.length, 40);
+    assert.ok(responsiveData.cases.some((item) => item.width === 768));
+    assert.match(responsiveData.fixtureImport, /responsive-audit/);
+    assert.match(responsiveData.acceptance, /No subset/);
     const tokens = await client.callTool({
       name: 'get_design_system',
       arguments: { topic: 'tokens' },
@@ -169,7 +188,7 @@ test('legacy server launcher works outside the package directory', async () => {
         stderr: 'pipe',
       }),
     );
-    assert.equal((await client.listTools()).tools.length, 4);
+    assert.equal((await client.listTools()).tools.length, 6);
     const result = await client.callTool({
       name: 'get_component',
       arguments: { name: 'ModalShell.svelte' },
