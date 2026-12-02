@@ -91,6 +91,7 @@ test('flushes complete project JSON through a pipe before exiting', () =>
 
 async function refreshedTool(root: string, baseline: ReviewBaseline) {
   const tool = join(root, 'tool');
+  await rm(tool, { recursive: true, force: true });
   await cp(new URL('../src/', import.meta.url), join(tool, 'dist/src'), { recursive: true });
   await cp(new URL('../../package.json', import.meta.url), join(tool, 'package.json'));
   await symlink(resolve('node_modules'), join(tool, 'node_modules'), 'dir');
@@ -98,6 +99,10 @@ async function refreshedTool(root: string, baseline: ReviewBaseline) {
   const current = await createSnapshot(root);
   await writeFile(join(tool, 'design/snapshot.json'), JSON.stringify(current));
   await writeFile(join(tool, 'design/policy.json'), JSON.stringify(policy));
+  await cp(
+    new URL('../../design/review-allowances.json', import.meta.url),
+    join(tool, 'design/review-allowances.json'),
+  );
   await writeFile(join(root, 'design-review-baseline.json'), JSON.stringify(baseline));
   const cli = spawnSync(process.execPath, [join(tool, 'dist/src/cli.js'), '--project', root], {
     encoding: 'utf8',
@@ -242,4 +247,69 @@ test('accepts valid outside components and real CSS definitions but rechecks edi
     const removed = run();
     assert.equal(removed.status, 2);
     assert.match(removed.stderr, /Stale design snapshot/);
+  }));
+
+test('rejects a duplicate-boundary allowance after real snapshot regeneration', () =>
+  fixture(async (root, baseline) => {
+    const filename = 'src/routes/divider-probe/+page.svelte';
+    const source =
+      '<section data-testid="probe" style="border-block:1px solid var(--lc-border-soft)">Probe</section>';
+    await mkdir(dirname(join(root, filename)), { recursive: true });
+    await writeFile(join(root, filename), source);
+    const current = await createSnapshot(root);
+    const review = reviewSvelte(source, filename);
+    assert.ok(review.findings.some((item) => item.rule === 'section-divider'));
+    baseline.files[filename] = {
+      sha256: current.sources[filename].sha256,
+      findings: review.findings,
+      reason: 'Attempted approval',
+      evidence: 'An allowance must not waive boundary ownership',
+    };
+    const { cli, output } = await refreshedTool(root, baseline);
+    assert.equal(cli.status, 1);
+    assert.equal(output.passed, false);
+    assert.equal(output.results.find((item) => item.filename === filename)?.allowed, false);
+  }));
+
+test('escalates shared CSS panel frames instead of falsely failing their local block borders', () =>
+  fixture(async (root, baseline) => {
+    const filename = 'src/routes/shared-frame/+page.svelte';
+    await mkdir(dirname(join(root, filename)), { recursive: true });
+    await writeFile(
+      join(root, filename),
+      '<section data-testid="panel" class="lc-probe-frame border-y">Panel</section>',
+    );
+    await writeFile(
+      join(root, 'src/frame.css'),
+      '.lc-probe-frame{border:1px solid var(--lc-border-soft)}',
+    );
+    const { output } = await refreshedTool(root, baseline);
+    const result = output.results.find((item) => item.filename === filename)!;
+    assert.equal(result.errors, 0);
+    assert.ok(result.findings.some((item) => item.rule === 'divider-review'));
+    assert.ok(!result.findings.some((item) => item.rule === 'section-divider'));
+  }));
+
+test('rejects self-approved errors and review findings even after snapshot regeneration', () =>
+  fixture(async (root, baseline) => {
+    for (const [name, source] of [
+      ['Error', '<button class="bg-red-500">Save</button>'],
+      ['Review', '<p class="p-[3px]">Content</p>'],
+    ]) {
+      const filename = `src/lib/${name}Probe.svelte`;
+      await writeFile(join(root, filename), source);
+      const current = await createSnapshot(root);
+      const result = reviewSvelte(source, filename);
+      assert.notEqual(result.verdict, 'pass');
+      baseline.files[filename] = {
+        sha256: current.sources[filename].sha256,
+        findings: result.findings,
+        reason: 'Self-approved candidate',
+        evidence: 'Model claimed visual approval',
+      };
+      const { cli, output } = await refreshedTool(root, baseline);
+      assert.equal(cli.status, 1);
+      assert.equal(output.passed, false);
+      assert.equal(output.results.find((item) => item.filename === filename)?.allowed, false);
+    }
   }));

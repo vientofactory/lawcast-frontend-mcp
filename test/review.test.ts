@@ -336,3 +336,180 @@ test('requires rationale and evidence for explicit policy hooks', () => {
     delete policy.classHooks[name];
   }
 });
+
+test('rejects trailing dividers on open sections while preserving enclosed panels', () => {
+  const broken =
+    '<section class="closing" data-testid="closing">Action</section><style>.closing { border-block: 1px solid var(--lc-border-soft); }</style>';
+  assert.ok(rules(broken).includes('section-divider'));
+  assert.ok(
+    rules('<section data-testid="closing" class="border-y">Action</section>').includes(
+      'section-divider',
+    ),
+  );
+  assert.ok(
+    !rules('<section data-testid="closing" class="border">Panel</section>').includes(
+      'section-divider',
+    ),
+  );
+  assert.ok(
+    !rules(
+      '<section class="closing" data-testid="closing">Action</section><style>.closing { border-block: 1px solid var(--lc-border-soft); border-bottom: 0; }</style>',
+    ).includes('section-divider'),
+  );
+});
+
+test('requires rendered review for conditional section borders instead of inventing a cascade', () => {
+  const result = rules(
+    '<section class="edge" data-testid="section">Text</section><style>@media(min-width:600px){.edge{border-block:1px solid var(--lc-border-soft)}}</style>',
+  );
+  assert.ok(result.includes('divider-review'));
+  assert.ok(!result.includes('section-divider'));
+  assert.ok(
+    rules('<section data-testid="section" class="border-y sm:border-0">Text</section>').includes(
+      'divider-review',
+    ),
+  );
+});
+
+test('respects zero widths, transparent borders and important edge ownership', () => {
+  assert.ok(
+    !rules('<section data-testid="section" style="border-bottom:0 solid">Text</section>').includes(
+      'section-divider',
+    ),
+  );
+  assert.ok(
+    !rules(
+      '<section data-testid="section" style="border-block:1px solid transparent">Text</section>',
+    ).includes('section-divider'),
+  );
+  assert.ok(
+    rules(
+      '<section class="edge" data-testid="section">Text</section><style>.edge{border-block:1px solid var(--lc-border-soft)!important;border-bottom:0}</style>',
+    ).includes('section-divider'),
+  );
+  assert.ok(
+    rules(
+      '<section data-testid="section" style="border:1px solid var(--lc-border-soft);border-inline:0">Text</section>',
+    ).includes('section-divider'),
+  );
+});
+
+test('does not reinterpret script literals or heading underlines as section borders', () => {
+  assert.ok(
+    !rules(
+      '<script>const sample="border-bottom:1px solid";</script><h2 style="border-bottom:1px solid var(--lc-border-soft)">Title</h2>',
+    ).includes('section-divider'),
+  );
+});
+
+test('does not mark layout-only responsive rules as an uncertain border cascade', () => {
+  const result = rules(
+    '<section class="edge" data-testid="section">Text</section><style>.edge{border-top:2px solid var(--lc-border-strong)}@media(min-width:600px){.edge{display:flex}}</style>',
+  );
+  assert.ok(!result.includes('divider-review'));
+  assert.ok(!result.includes('section-divider'));
+});
+
+test('keeps conditional border directives in rendered review', () => {
+  const result = rules(
+    '<script>let selected=true;</script><section data-testid="section" class:border-b={selected}>Text</section>',
+  );
+  assert.ok(result.includes('divider-review'));
+  assert.ok(!result.includes('section-divider'));
+});
+
+test('does not mistake a three-sided frame for an enclosed panel or class order for CSS order', () => {
+  assert.ok(
+    rules(
+      '<section data-testid="section" style="border-inline:1px solid var(--lc-border-soft);border-bottom:1px solid var(--lc-border-soft)">Text</section>',
+    ).includes('section-divider'),
+  );
+  const conditional = rules(
+    '<section data-testid="section" class="border-0 border-y">Text</section>',
+  );
+  assert.ok(conditional.includes('divider-review'));
+  assert.ok(!conditional.includes('section-divider'));
+});
+
+test('checks literal style directives and numeric widths while escalating inherited widths', () => {
+  assert.ok(
+    rules(
+      '<section data-testid="section" style:border-block="1px solid var(--lc-border-soft)">Text</section>',
+    ).includes('section-divider'),
+  );
+  assert.ok(
+    rules('<section data-testid="section" class="border-b-3">Text</section>').includes(
+      'section-divider',
+    ),
+  );
+  assert.ok(
+    rules('<section data-testid="section" style="border-bottom:inherit">Text</section>').includes(
+      'divider-review',
+    ),
+  );
+  assert.ok(
+    rules('<section data-testid="section" class="border-b-(--edge-width)">Text</section>').includes(
+      'divider-review',
+    ),
+  );
+});
+
+test('does not confuse a shared semantic border color with conditional panel geometry', () => {
+  const result = rules(
+    '<section data-testid="panel" class="border border-(--lc-border-soft)">Panel</section>',
+  );
+  assert.ok(!result.includes('section-divider'));
+  assert.ok(!result.includes('divider-review'));
+});
+
+test('rejects empty and non-rendered input instead of approving incomplete UI evidence', () => {
+  for (const source of ['', '  ', '<!-- reviewed -->']) {
+    assert.equal(reviewSvelte(source).verdict, 'fail');
+    assert.ok(rules(source).includes('review-integrity'));
+  }
+  const result = reviewSvelte(valid);
+  assert.equal(result.verdict, 'pass');
+  assert.equal(result.validationStatus, 'static-only');
+  assert.equal(result.completeSourceVerified, false);
+  assert.match(result.sourceSha256, /^[a-f\d]{64}$/);
+  assert.notEqual(result.sourceSha256, reviewSvelte(valid + '\n').sourceSha256);
+});
+
+test('recognizes declared local geometry tokens without approving undeclared names', () => {
+  for (const source of [
+    '<div style="--lc-local-size:2rem;width:var(--lc-local-size)">Content</div>',
+    '<div style:--lc-local-size={2}>Content</div><style>div{width:var(--lc-local-size)}</style>',
+    '<div>Content</div><style>div{width:var(--lc-local-size);--lc-local-size:2rem}</style>',
+  ]) {
+    assert.ok(!rules(source).includes('unknown-token'));
+    assert.ok(
+      rules(source.replaceAll('var(--lc-local-size)', 'var(--lc-undeclared)')).includes(
+        'unknown-token',
+      ),
+    );
+  }
+});
+
+test('keeps arbitrary modal callers rejected even with a shared primitive filename', () => {
+  for (const filename of [
+    'src/lib/components/ModalShell.svelte',
+    'src/lib/components/FilterDialog.svelte',
+  ]) {
+    assert.ok(
+      reviewSvelte('<dialog>Content</dialog>', filename).findings.some(
+        (item) => item.rule === 'custom-modal',
+      ),
+    );
+  }
+  for (const name of ['ModalShell.svelte', 'FilterDialog.svelte']) {
+    const result = reviewSvelte(getComponent(name).source, `src/lib/components/${name}`);
+    assert.ok(!result.findings.some((item) => item.rule === 'custom-modal'));
+    assert.ok(result.findings.some((item) => item.message.startsWith('Shared modal primitive')));
+  }
+});
+
+test('reports malformed inline CSS instead of failing local-token collection', () => {
+  const result = reviewSvelte('<div style="color:var(--lc-text-primary);bad">Content</div>');
+  assert.equal(result.verdict, 'fail');
+  assert.ok(result.findings.some((finding) => finding.rule === 'svelte'));
+});

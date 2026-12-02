@@ -25,6 +25,8 @@ args = ["/path/to/frontend-mcp/src/server.js"]
 - `get_design_system(topic)`: 토큰·클래스·컴포넌트·UX 패턴·검사 규칙 조회
 - `get_style_rules(query)`: CSS 선언과 소스 위치 조회
 - `get_component(name)`: 공통 Svelte 컴포넌트 원문 조회
+- `get_responsive_audit()`: 휴대전화·태블릿·컴퓨터 화면별 Playwright 검사기와 필수 화면 조합 조회
+- `get_layout_audit()`: 브라우저에서 실행할 구분선·가로 넘침 검사 함수 조회
 - `review_svelte(source, filename?)`: 검사 결과와 수정 방향 조회
 
 리소스는 `lawcast://design/{tokens,classes,components,patterns,rules}`, 프롬프트는 `lawcast_ui_change(task)`입니다.
