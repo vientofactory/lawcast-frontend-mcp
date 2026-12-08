@@ -9,7 +9,7 @@
     "src/lib/components/FilterDialog.svelte": "1307b467bfccd1ac2f8a77bcddf483eff856c6d29b34bef7187aa7af04140d8a",
     "src/lib/components/Footer.svelte": "fbd398848a6a336eb70b95d2bcf78eb1c85b5fb3b5399fea78f7b24110c1b25f",
     "src/lib/components/FullUnsubscribeConfirmModal.svelte": "b84989ee74301ac7482092a00c28f058aef02036d56bd5f732ccbca1280c46d3",
-    "src/lib/components/Header.svelte": "a9c37e4a1cc50becec8b5af3898a7c695766486dc476189a9777eeed7787e597",
+    "src/lib/components/Header.svelte": "649f32e9db7950d68f46c813c2e015e5acc12bc97e1ab5bacdb4d3ec86cb228e",
     "src/lib/components/HomeChangeExample.svelte": "0de4d0e6e3a11f21b2cae4f79c37e849321973bd0989b05526b8d83f605a7cdc",
     "src/lib/components/LoadFailureState.svelte": "7296eb8057dbf4fb5228e4159b35d6cd6010ba8c3acc00381c194e1860381184",
     "src/lib/components/LoadingOverlay.svelte": "923909d708f112e5f6eaa6d5df169e4d82cc7f380c5d4d8b02c3d71a93f74546",
