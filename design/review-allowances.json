@@ -10,7 +10,7 @@
     "src/lib/components/Footer.svelte": "fbd398848a6a336eb70b95d2bcf78eb1c85b5fb3b5399fea78f7b24110c1b25f",
     "src/lib/components/FullUnsubscribeConfirmModal.svelte": "b84989ee74301ac7482092a00c28f058aef02036d56bd5f732ccbca1280c46d3",
     "src/lib/components/Header.svelte": "c6c982a8d9ea038998f1747bcb3a5643359e3c44392ba0a7e3e5a553a3355631",
-    "src/lib/components/HomeChangeExample.svelte": "0de4d0e6e3a11f21b2cae4f79c37e849321973bd0989b05526b8d83f605a7cdc",
+    "src/lib/components/HomeChangeExample.svelte": "e97a5364f9df7cd102c682795b586be623e01b3cba00602db1c8cc86ce98621c",
     "src/lib/components/LoadFailureState.svelte": "7296eb8057dbf4fb5228e4159b35d6cd6010ba8c3acc00381c194e1860381184",
     "src/lib/components/LoadingOverlay.svelte": "923909d708f112e5f6eaa6d5df169e4d82cc7f380c5d4d8b02c3d71a93f74546",
     "src/lib/components/LoadingSpinner.svelte": "eda8ae25f8f2bac23ad50fa4bb935f3edea60ba60b705cb0c3dc9eb939307c4e",
