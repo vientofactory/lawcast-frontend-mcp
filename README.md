@@ -52,3 +52,7 @@ npm run snapshot -- ../frontend
 소스를 변경하면 다시 빌드합니다. 스냅샷은 자동으로 갱신되지 않으며 갱신한 서버를 사용하려면 기존 MCP 연결을 재시작해야 합니다.
 
 상세 내용은 [정책 원본](design/policy.json)과 [디자인 분석](design/analysis.md)을 참고하세요.
+
+## 라이선스
+
+배포 조건은 [MIT License](LICENSE)를 참고하세요.
