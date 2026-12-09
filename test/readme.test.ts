@@ -31,3 +31,10 @@ test('links to policy owners instead of copying their rules', () => {
   assert.ok(readme.includes('(design/policy.json)'));
   assert.ok(readme.includes('(design/analysis.md)'));
 });
+
+test('keeps the owning license at the end of the README', () => {
+  const headings = [...readme.matchAll(/^#{2,6} .+$/gm)].map(([heading]) => heading);
+  assert.equal(headings.at(-1), '## 라이선스');
+  assert.equal(headings.filter((heading) => heading === '## 라이선스').length, 1);
+  assert.ok(readme.includes('[MIT License](LICENSE)'));
+});
