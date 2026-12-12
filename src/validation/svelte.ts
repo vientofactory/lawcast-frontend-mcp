@@ -3,7 +3,7 @@ import type { AST, CompileError } from 'svelte/compiler';
 import type { Finding, RuleId, ReviewResult, Snapshot } from '../design/types.js';
 import { parse, compile } from 'svelte/compiler';
 import postcss from 'postcss';
-import { baseUtility, inspectUtilities } from './utilities.js';
+import { baseUtility, inspectUtilities, isEnabledButtonCursorUtility } from './utilities.js';
 import { inspectCssDeclarations } from './css.js';
 import { inspectSectionDividers } from './section-dividers.js';
 import { snapshot, policy } from '../design/catalog.js';
@@ -254,7 +254,11 @@ export function reviewSvelte(
           /^(button|submit|reset|image)$/.test(strings(attrs.get('type')?.value))) ||
         /^(button|switch)$/.test(strings(attrs.get('role')?.value));
       const staticallyDisabled =
-        attrs.get('disabled')?.value === true ||
+        (['button', 'input', 'select', 'textarea', 'fieldset', 'option', 'optgroup'].includes(
+          node.name,
+        ) &&
+          attrs.has('disabled') &&
+          !isDynamic(attrs.get('disabled')!.value)) ||
         strings(attrs.get('aria-disabled')?.value) === 'true';
       if (buttonLike && !staticallyDisabled) {
         for (const attr of node.attributes) {
@@ -276,10 +280,7 @@ export function reviewSvelte(
             );
         }
         for (const value of classesOf(node).split(/\s+/)) {
-          if (
-            /^cursor-(auto|default|text)$/.test(baseUtility(value)) &&
-            !/(?:^|:)disabled:|aria-disabled:/.test(value)
-          )
+          if (isEnabledButtonCursorUtility(value))
             add('button-cursor', `Enabled button cursor override ${value}.`, node.start);
         }
       }

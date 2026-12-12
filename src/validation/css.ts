@@ -1,6 +1,6 @@
 import postcss from 'postcss';
 import selectorParser from 'postcss-selector-parser';
-import { inspectUtilities } from './utilities.js';
+import { inspectUtilities, isEnabledButtonCursorUtility } from './utilities.js';
 import { createHash } from 'node:crypto';
 import type { Snapshot, RuleId, ReviewResult, Finding } from '../design/types.js';
 import { snapshot, policy } from '../design/catalog.js';
@@ -21,11 +21,16 @@ function targetsEnabledButton(nodes: selectorParser.Node[]): boolean {
     );
   }
   const compounds: selectorParser.Node[][] = [[]];
+  const combinators: string[] = [];
   for (const node of nodes) {
-    if (node.type === 'combinator') compounds.push([]);
-    else compounds.at(-1)!.push(node);
+    if (node.type === 'combinator') {
+      combinators.push(node.value.trim());
+      compounds.push([]);
+    } else compounds.at(-1)!.push(node);
   }
-  return compounds.some((compound) => {
+  return compounds.some((compound, index) => {
+    // A sibling is not inside this compound, but earlier button ancestors still apply.
+    if (index < combinators.length && !['', '>'].includes(combinators[index])) return false;
     const tag = (name: string) =>
       compound.some((node) => node.type === 'tag' && node.value.toLowerCase() === name);
     const attribute = (name: string, values: string[]) =>
@@ -63,6 +68,15 @@ function targetsEnabledButton(nodes: selectorParser.Node[]): boolean {
   });
 }
 
+function targetsEnabledButtonRule(parent: postcss.Container | undefined): boolean {
+  return (
+    parent?.type === 'rule' &&
+    selectorParser()
+      .astSync((parent as postcss.Rule).selector)
+      .nodes.some((selector) => targetsEnabledButton(selector.nodes))
+  );
+}
+
 function isSemanticColorMix(value: string): boolean {
   if (!value.startsWith('color-mix(') || !value.endsWith(')')) return false;
   const parts = postcss.list.comma(value.slice(10, -1));
@@ -92,6 +106,14 @@ export function inspectCssDeclarations(
       localTokens,
       add,
     );
+    if (targetsEnabledButtonRule(rule.parent))
+      for (const utility of rule.params.split(/\s+/))
+        if (isEnabledButtonCursorUtility(utility))
+          add(
+            'button-cursor',
+            `Button selector suppresses pointer cursor with @apply ${utility}.`,
+            rule.source?.start?.offset ?? 0,
+          );
   });
   css.walkDecls((decl) => {
     const offset = decl.source?.start?.offset ?? 0;
@@ -106,13 +128,7 @@ export function inspectCssDeclarations(
     const report = (rule: RuleId, message: string, position: number) =>
       add(rule, message, position, subject);
     if (decl.prop.toLowerCase() === 'cursor' && /^(auto|default|text)$/i.test(decl.value)) {
-      const parent = decl.parent;
-      if (
-        parent?.type === 'rule' &&
-        selectorParser()
-          .astSync(parent.selector)
-          .nodes.some((selector) => targetsEnabledButton(selector.nodes))
-      )
+      if (targetsEnabledButtonRule(decl.parent))
         report(
           'button-cursor',
           `Button selector suppresses pointer cursor: ${decl.value}.`,

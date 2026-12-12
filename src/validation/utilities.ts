@@ -11,6 +11,13 @@ export function baseUtility(value: string) {
   }
   return value.slice(start).replace(/^!|!$/g, '');
 }
+
+export function isEnabledButtonCursorUtility(value: string): boolean {
+  return (
+    /^cursor-(auto|default|text)$/.test(baseUtility(value)) &&
+    !/(?:^|:)disabled:|aria-disabled:/.test(value)
+  );
+}
 export function inspectUtilities(
   text: string,
   offset: number,
