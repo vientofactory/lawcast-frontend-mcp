@@ -50,6 +50,8 @@ test('checks explicit CSS button resets without rejecting disabled state ownersh
 for (const selector of [
   'button:not(:disabled)',
   'button:not([aria-disabled="true"])',
+  'summary:not(:enabled)',
+  '[role="button"]:not(:enabled)',
   'button[title=":disabled"]',
   'input[type="submit"]',
   'input[type=reset]',

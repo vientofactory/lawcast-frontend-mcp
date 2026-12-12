@@ -51,6 +51,7 @@ function targetsEnabledButton(nodes: selectorParser.Node[]): boolean {
           (node.type === 'pseudo' &&
             (node.value.toLowerCase() === ':disabled' ||
               (node.value.toLowerCase() === ':not' &&
+                (tag('button') || tag('input')) &&
                 node.nodes.some(
                   (selector) =>
                     selector.nodes.length === 1 &&
