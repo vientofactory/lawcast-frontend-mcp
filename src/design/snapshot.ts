@@ -5,7 +5,10 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import postcss from 'postcss';
 
-export async function createSnapshot(directory: string): Promise<Snapshot> {
+export async function createSnapshot(
+  directory: string,
+  { referenceHelpers = true } = {},
+): Promise<Snapshot> {
   const frontend = await realpath(directory);
   const files = new Set<string>();
   async function collect(directory: string): Promise<void> {
@@ -19,15 +22,17 @@ export async function createSnapshot(directory: string): Promise<Snapshot> {
     }
   }
   await collect('src');
-  files.add('src/lib/theme.ts');
-  for (const name of [
-    'modal-focus.ts',
-    'modal-motion.ts',
-    'disclosure-motion.ts',
-    'notifications.ts',
-    'request-failure.ts',
-  ])
-    files.add(`src/lib/utils/${name}`);
+  if (referenceHelpers) {
+    files.add('src/lib/theme.ts');
+    for (const name of [
+      'modal-focus.ts',
+      'modal-motion.ts',
+      'disclosure-motion.ts',
+      'notifications.ts',
+      'request-failure.ts',
+    ])
+      files.add(`src/lib/utils/${name}`);
+  }
   const sources: Record<string, SourceEntry> = {};
   const classes = new Set<string>();
   const observedClasses = new Set<string>();

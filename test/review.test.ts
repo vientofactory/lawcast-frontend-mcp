@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { reviewSvelte } from '../src/review.js';
-import { getComponent, getDesignSystem, snapshot, policy } from '../src/design.js';
+import { reviewSvelte } from '../src/validation/svelte.js';
+import { getComponent, getDesignSystem, snapshot, policy } from '../src/design/catalog.js';
 
 const valid =
   '<button type="button" data-testid="save" class="lc-button-primary min-h-11">저장</button>';
@@ -181,7 +181,7 @@ test('CLI returns one for a violating baseline and zero for semantic source', ()
   }
 });
 test('style lookup retains real typography declarations', async () => {
-  const { getStyleRules } = await import('../src/design.js');
+  const { getStyleRules } = await import('../src/design/catalog.js');
   const result = getStyleRules('.lc-page-title');
   assert.ok(
     result.rules.some((rule) =>
