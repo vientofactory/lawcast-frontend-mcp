@@ -47,6 +47,51 @@ test('checks explicit CSS button resets without rejecting disabled state ownersh
   );
   assert.ok(!reviewCss('p{cursor:text}').findings.some((f) => f.rule === 'button-cursor'));
 });
+for (const selector of [
+  'button:not(:disabled)',
+  'button:not([aria-disabled="true"])',
+  'button[title=":disabled"]',
+  'input[type="submit"]',
+  'input[type=reset]',
+  'input[type="image"]',
+  'input[type="BUTTON" i]',
+  ':is(button:disabled, input[type=submit])',
+  'button:where(:disabled, .ready)',
+  'button:disabled > button',
+  '[role="switch"]:not([aria-disabled="true"])',
+]) {
+  test(`rejects enabled CSS cursor resets for ${selector}`, () => {
+    const css = `${selector}{cursor:default}`;
+    for (const result of [
+      reviewCss(css),
+      reviewSvelte(`<button data-testid="b">Save</button><style>${css}</style>`),
+    ])
+      assert.ok(
+        result.findings.some((f) => f.rule === 'button-cursor'),
+        selector,
+      );
+  });
+}
+for (const selector of [
+  'button:disabled',
+  'button[disabled]',
+  'button:not(:enabled)',
+  'input[type=submit]:disabled',
+  '[role="switch"][aria-disabled="true"]',
+  'button:is(:disabled, [aria-disabled="true"])',
+  ':where(button:disabled, input[type=submit]:disabled)',
+  'button:disabled > span',
+  '.button-label',
+  'input[type=text]',
+  '[role="buttonish"]',
+]) {
+  test(`preserves disabled or non-button CSS cursors for ${selector}`, () => {
+    assert.ok(
+      !reviewCss(`${selector}{cursor:default}`).findings.some((f) => f.rule === 'button-cursor'),
+      selector,
+    );
+  });
+}
 test('serves the exact shared browser auditor over real MCP stdio', async () => {
   const client = new Client({ name: 'cursor-test', version: '1.0.0' });
   try {
@@ -68,6 +113,13 @@ test('serves the exact shared browser auditor over real MCP stdio', async () => 
       arguments: { source: '<button data-testid="b" class="cursor-default">Save</button>' },
     });
     assert.equal((review.structuredContent as { verdict: string }).verdict, 'fail');
+    for (const selector of ['button:not(:disabled)', 'input[type="submit"]']) {
+      const css = await client.callTool({
+        name: 'review_css',
+        arguments: { source: `${selector}{cursor:default}` },
+      });
+      assert.equal((css.structuredContent as { verdict: string }).verdict, 'fail', selector);
+    }
   } finally {
     await client.close();
   }

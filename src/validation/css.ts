@@ -1,8 +1,66 @@
 import postcss from 'postcss';
+import selectorParser from 'postcss-selector-parser';
 import { inspectUtilities } from './utilities.js';
 import { createHash } from 'node:crypto';
 import type { Snapshot, RuleId, ReviewResult, Finding } from '../design/types.js';
 import { snapshot, policy } from '../design/catalog.js';
+
+function targetsEnabledButton(nodes: selectorParser.Node[]): boolean {
+  // Expand selector alternatives before testing state on each compound, not its ancestors.
+  const alternative = nodes.findIndex(
+    (node) => node.type === 'pseudo' && [':is', ':where'].includes(node.value.toLowerCase()),
+  );
+  if (alternative !== -1) {
+    const pseudo = nodes[alternative] as selectorParser.Pseudo;
+    return pseudo.nodes.some((selector) =>
+      targetsEnabledButton([
+        ...nodes.slice(0, alternative),
+        ...selector.nodes,
+        ...nodes.slice(alternative + 1),
+      ]),
+    );
+  }
+  const compounds: selectorParser.Node[][] = [[]];
+  for (const node of nodes) {
+    if (node.type === 'combinator') compounds.push([]);
+    else compounds.at(-1)!.push(node);
+  }
+  return compounds.some((compound) => {
+    const tag = (name: string) =>
+      compound.some((node) => node.type === 'tag' && node.value.toLowerCase() === name);
+    const attribute = (name: string, values: string[]) =>
+      compound.some(
+        (node) =>
+          node.type === 'attribute' &&
+          node.attribute.toLowerCase() === name &&
+          node.operator === '=' &&
+          values.includes(node.value?.toLowerCase() ?? ''),
+      );
+    const buttonLike =
+      tag('button') ||
+      tag('summary') ||
+      (tag('input') && attribute('type', ['button', 'submit', 'reset', 'image'])) ||
+      attribute('role', ['button', 'switch']);
+    const disabled =
+      attribute('aria-disabled', ['true']) ||
+      compound.some(
+        (node) =>
+          (node.type === 'attribute' &&
+            node.attribute.toLowerCase() === 'disabled' &&
+            (tag('button') || tag('input'))) ||
+          (node.type === 'pseudo' &&
+            (node.value.toLowerCase() === ':disabled' ||
+              (node.value.toLowerCase() === ':not' &&
+                node.nodes.some(
+                  (selector) =>
+                    selector.nodes.length === 1 &&
+                    selector.nodes[0].type === 'pseudo' &&
+                    selector.nodes[0].value.toLowerCase() === ':enabled',
+                )))),
+      );
+    return buttonLike && !disabled;
+  });
+}
 
 function isSemanticColorMix(value: string): boolean {
   if (!value.startsWith('color-mix(') || !value.endsWith(')')) return false;
@@ -50,13 +108,9 @@ export function inspectCssDeclarations(
       const parent = decl.parent;
       if (
         parent?.type === 'rule' &&
-        postcss.list
-          .comma(parent.selector)
-          .some(
-            (selector) =>
-              /\b(?:button|summary)\b|\[role\s*=\s*["']?(?:button|switch)/i.test(selector) &&
-              !/:disabled|\[aria-disabled\s*=\s*["']?true/i.test(selector),
-          )
+        selectorParser()
+          .astSync(parent.selector)
+          .nodes.some((selector) => targetsEnabledButton(selector.nodes))
       )
         report(
           'button-cursor',

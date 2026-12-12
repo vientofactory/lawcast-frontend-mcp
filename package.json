@@ -1,6 +1,6 @@
 {
   "name": "lawcast-frontend-mcp",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Source-backed LawCast design system and Svelte UI guardrails over MCP",
   "private": true,
   "type": "module",
@@ -28,6 +28,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.26.0",
     "postcss": "^8.5.6",
+    "postcss-selector-parser": "^7.2.1",
     "svelte": "^5.57.3",
     "zod": "^4.6.7"
   },
