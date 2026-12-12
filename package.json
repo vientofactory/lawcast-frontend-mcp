@@ -1,6 +1,6 @@
 {
   "name": "lawcast-frontend-mcp",
-  "version": "0.3.19",
+  "version": "0.7.1",
   "description": "Source-backed LawCast design system and Svelte UI guardrails over MCP",
   "private": true,
   "type": "module",
@@ -22,7 +22,8 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "prepare": "npm run build",
-    "pretest": "npm run build"
+    "pretest": "npm run build",
+    "prebuild": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.26.0",
@@ -43,16 +44,21 @@
     "scripts/snapshot.js",
     "design",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "docs"
   ],
   "exports": {
     "./layout-audit": {
-      "types": "./dist/src/layout-audit.d.ts",
-      "import": "./dist/src/layout-audit.js"
+      "types": "./dist/src/browser/layout-audit.d.ts",
+      "import": "./dist/src/browser/layout-audit.js"
     },
     "./responsive-audit": {
-      "types": "./dist/src/responsive-audit.d.ts",
-      "import": "./dist/src/responsive-audit.js"
+      "types": "./dist/src/browser/responsive-audit.d.ts",
+      "import": "./dist/src/browser/responsive-audit.js"
+    },
+    "./cursor-audit": {
+      "types": "./dist/src/browser/cursor-audit.d.ts",
+      "import": "./dist/src/browser/cursor-audit.js"
     }
   }
 }

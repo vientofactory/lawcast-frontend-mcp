@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 import type { AST, CompileError } from 'svelte/compiler';
-import type { Finding, RuleId, ReviewResult } from './types.js';
+import type { Finding, RuleId, ReviewResult, Snapshot } from '../design/types.js';
 import { parse, compile } from 'svelte/compiler';
 import postcss from 'postcss';
+import { baseUtility, inspectUtilities } from './utilities.js';
+import { inspectCssDeclarations } from './css.js';
 import { inspectSectionDividers } from './section-dividers.js';
-import { snapshot, policy } from './design.js';
+import { snapshot, policy } from '../design/catalog.js';
 
 export const MAX_SOURCE_LENGTH = 120_000;
 function walk(root: unknown, visit: (node: AST.SvelteNode) => void) {
@@ -38,17 +40,11 @@ function isDynamic(value: unknown) {
   });
   return dynamic;
 }
-function baseUtility(value: string) {
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < value.length; i++) {
-    if (value[i] === '[' || value[i] === '(') depth++;
-    if (value[i] === ']' || value[i] === ')') depth--;
-    if (value[i] === ':' && depth === 0) start = i + 1;
-  }
-  return value.slice(start).replace(/^!|!$/g, '');
-}
-export function reviewSvelte(source: string, filename = 'Component.svelte'): ReviewResult {
+export function reviewSvelte(
+  source: string,
+  filename = 'Component.svelte',
+  context: Snapshot = snapshot,
+): ReviewResult {
   if (typeof source !== 'string' || source.length > MAX_SOURCE_LENGTH)
     throw new Error(`Source must be a string of at most ${MAX_SOURCE_LENGTH} characters.`);
   const findings: Finding[] = [];
@@ -82,7 +78,7 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
         'review-integrity',
         'No component source was supplied; empty/comment-only input is not UI validation.',
       );
-    inspectSectionDividers(ast, source, add);
+    inspectSectionDividers(ast, source, add, context);
     const localClasses = new Set();
     const localTokens = new Set<string>();
     const collectTokens = (text: string, inline = false) => {
@@ -111,41 +107,9 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
         css.walkRules((rule) => {
           for (const match of rule.selector.matchAll(/\.(lc-[\w-]+)/g)) localClasses.add(match[1]);
         });
-        css.walkDecls((decl) => {
-          const position = offset + Math.max(0, decl.source!.start!.offset - (inline ? 2 : 0));
-          if (/#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/i.test(decl.value))
-            add('raw-color', `Hard-coded color in ${decl.prop}: ${decl.value}`, position);
-          else if (
-            /^(?:color|background(?:-color)?|(?:border|outline)(?:-(?:top|right|bottom|left))?-color|fill|stroke)$/.test(
-              decl.prop,
-            ) &&
-            !/^(?:var\(--lc-[\w-]+\)|transparent|currentColor|inherit|initial|unset|none|revert)$/i.test(
-              decl.value,
-            )
-          )
-            add('raw-color', `Non-semantic ${decl.prop}: ${decl.value}`, position);
-          if (
-            /(?:gradient|blur)\(/i.test(decl.value) ||
-            (/^(?:box-shadow|text-shadow)$/.test(decl.prop) && decl.value !== 'none')
-          )
-            add('decoration', `Decorative ${decl.prop}: ${decl.value}`, position);
-          if (
-            (decl.prop === 'outline' ||
-              decl.prop === 'outline-style' ||
-              decl.prop === 'outline-width') &&
-            /^(none|0(?:px)?)$/.test(decl.value)
-          )
-            add('focus-hidden', 'Focus outline suppressed.', position);
-          for (const match of decl.value.matchAll(/var\(\s*(--lc-[\w-]+)/g))
-            if (!Object.hasOwn(snapshot.tokens, match[1]) && !localTokens.has(match[1]))
-              add('unknown-token', `Unknown token ${match[1]}.`, position);
-          if (decl.prop.startsWith('--lc-'))
-            add(
-              'custom-style',
-              `Token declaration ${decl.prop} needs design-owner review.`,
-              position,
-            );
-        });
+        inspectCssDeclarations(css, context, localTokens, (rule, message, cssOffset) =>
+          add(rule, message, offset + Math.max(0, cssOffset - (inline ? 2 : 0))),
+        );
       } catch (caught) {
         const error = caught as CompileError & { reason?: string };
         add('svelte', `CSS: ${error.reason ?? error.message}`, offset);
@@ -159,52 +123,8 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
         ast.css.start,
       );
     }
-    const checkClasses = (text: string, offset: number) => {
-      for (const value of text.split(/\s+/).filter(Boolean)) {
-        const utility = baseUtility(value);
-        const hook = Object.hasOwn(policy.classHooks, utility)
-          ? policy.classHooks[utility]
-          : undefined;
-        const approvedHook =
-          typeof hook?.reason === 'string' &&
-          hook.reason.trim().length > 0 &&
-          Array.isArray(hook.evidence) &&
-          hook.evidence.length > 0 &&
-          hook.evidence.every(
-            (reference) => typeof reference === 'string' && reference.trim().length > 0,
-          );
-        if (
-          utility.startsWith('lc-') &&
-          !snapshot.classes.includes(utility) &&
-          !approvedHook &&
-          !localClasses.has(utility)
-        )
-          add('unknown-class', `Unknown class ${utility}.`, offset);
-        if (
-          /^(?:(?:text|bg|border|ring|outline|fill|stroke|decoration|from|via|to)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-|\/|$)|(?:text|bg|border|ring|outline|fill|stroke)-(?:white|black)(?:\/|$))/.test(
-            utility,
-          ) ||
-          /#[\da-f]{3,8}\b|(?:rgb|hsl|oklch)\(/i.test(utility)
-        )
-          add('raw-color', `Hard-coded palette utility ${value}.`, offset);
-        if (
-          /^(?:(?:shadow|drop-shadow|backdrop-blur|blur)(?:-|$)|(?:bg-)?(?:gradient|linear|radial|conic)-)/.test(
-            utility,
-          ) &&
-          !/^(shadow|drop-shadow|backdrop-blur|blur)-none$/.test(utility)
-        )
-          add('decoration', `Decorative utility ${value}.`, offset);
-        if (/^outline-(?:none|hidden|0)$/.test(utility))
-          add('focus-hidden', `Focus-suppressing utility ${value}.`, offset);
-        if (/^text-(?:xs|\[(?:[0-9]|1[0-3])px\])$/.test(utility))
-          add('custom-style', `Small text utility ${value} needs readability review.`, offset);
-        if (utility.includes('[') && !utility.includes('var(--lc-'))
-          add('custom-style', `Arbitrary utility ${value} needs review.`, offset);
-        for (const match of utility.matchAll(/var\(\s*(--lc-[\w-]+)/g))
-          if (!Object.hasOwn(snapshot.tokens, match[1]) && !localTokens.has(match[1]))
-            add('unknown-token', `Unknown token ${match[1]}.`, offset);
-      }
-    };
+    const checkClasses = (text: string, offset: number) =>
+      inspectUtilities(text, offset, context, localClasses, localTokens, add);
     const classesOf = (node: AST.SvelteNode) => {
       if (!('attributes' in node)) return '';
       return node.attributes
@@ -327,6 +247,42 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
           .filter((attr): attr is AST.Attribute => attr.type === 'Attribute')
           .map((attr) => [attr.name, attr]),
       );
+      const buttonLike =
+        node.name === 'button' ||
+        node.name === 'summary' ||
+        (node.name === 'input' &&
+          /^(button|submit|reset|image)$/.test(strings(attrs.get('type')?.value))) ||
+        /^(button|switch)$/.test(strings(attrs.get('role')?.value));
+      const staticallyDisabled =
+        attrs.get('disabled')?.value === true ||
+        strings(attrs.get('aria-disabled')?.value) === 'true';
+      if (buttonLike && !staticallyDisabled) {
+        for (const attr of node.attributes) {
+          if (
+            attr.type === 'Attribute' &&
+            attr.name === 'style' &&
+            /(?:^|;)\s*cursor\s*:\s*(?:auto|default|text)\b/i.test(strings(attr.value))
+          )
+            add('button-cursor', 'Inline button style suppresses the pointer cursor.', attr.start);
+          if (
+            attr.type === 'StyleDirective' &&
+            attr.name === 'cursor' &&
+            /^(?:auto|default|text)$/.test(strings(attr.value))
+          )
+            add(
+              'button-cursor',
+              'Button cursor directive suppresses the pointer cursor.',
+              attr.start,
+            );
+        }
+        for (const value of classesOf(node).split(/\s+/)) {
+          if (
+            /^cursor-(auto|default|text)$/.test(baseUtility(value)) &&
+            !/(?:^|:)disabled:|aria-disabled:/.test(value)
+          )
+            add('button-cursor', `Enabled button cursor override ${value}.`, node.start);
+        }
+      }
       if (attrs.has('data-loading-region') && !attrs.has('aria-busy'))
         add('async-loading', 'Marked loading regions require aria-busy.', node.start);
       if (attrs.has('data-loading-skeleton')) {
@@ -455,7 +411,7 @@ export function reviewSvelte(source: string, filename = 'Component.svelte'): Rev
     errors,
     reviews,
     findings,
-    fingerprint: snapshot.fingerprint,
+    fingerprint: context.fingerprint,
     manualChecks: policy.manualChecks,
     scope:
       'Static Svelte source checks only; pass does not certify rendered UX or all Tailwind/custom component behavior.',

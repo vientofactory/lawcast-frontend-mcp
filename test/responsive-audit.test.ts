@@ -4,7 +4,7 @@ import {
   responsiveCases,
   summarizeResponsiveRuns,
   type ResponsiveRun,
-} from '../src/responsive-audit.js';
+} from '../src/browser/responsive-audit.js';
 
 function complete(): ResponsiveRun[] {
   return responsiveCases.map((item) => ({

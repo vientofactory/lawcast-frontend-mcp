@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { reviewSvelte } from '../src/validation/svelte.js';
+import { reviewCss } from '../src/validation/css.js';
+import { auditButtonCursors } from '../src/browser/cursor-audit.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+for (const utility of ['cursor-default', 'hover:cursor-auto', 'sm:cursor-text!']) {
+  test(`rejects active button override ${utility} without requiring redundant local pointer classes`, () => {
+    assert.ok(
+      reviewSvelte(`<button data-testid="b" class="${utility}">Save</button>`).findings.some(
+        (f) => f.rule === 'button-cursor',
+      ),
+    );
+    assert.ok(
+      !reviewSvelte('<button data-testid="b">Save</button>').findings.some(
+        (f) => f.rule === 'button-cursor',
+      ),
+    );
+  });
+}
+test('keeps disabled cursor variants and non-button content separate', () => {
+  for (const source of [
+    '<button data-testid="b" disabled class="disabled:cursor-default">Save</button>',
+    '<p class="cursor-text">Text</p>',
+    '<button disabled data-testid="b" class="cursor-default">Unavailable</button>',
+    '<button aria-disabled="true" data-testid="b" class="cursor-default">Unavailable</button>',
+    '<button data-testid="b" class="cursor-pointer disabled:cursor-wait">Save</button>',
+  ])
+    assert.ok(!reviewSvelte(source).findings.some((f) => f.rule === 'button-cursor'));
+  assert.ok(
+    reviewSvelte('<div role="button" tabindex="0" class="cursor-default">Save</div>').findings.some(
+      (f) => f.rule === 'button-cursor',
+    ),
+  );
+});
+test('checks explicit CSS button resets without rejecting disabled state ownership', () => {
+  assert.ok(reviewCss('button{cursor:default}').findings.some((f) => f.rule === 'button-cursor'));
+  assert.ok(
+    reviewCss('button:disabled,button{cursor:auto}').findings.some(
+      (f) => f.rule === 'button-cursor',
+    ),
+  );
+  assert.ok(
+    !reviewCss('button:disabled{cursor:default}').findings.some((f) => f.rule === 'button-cursor'),
+  );
+  assert.ok(!reviewCss('p{cursor:text}').findings.some((f) => f.rule === 'button-cursor'));
+});
+test('serves the exact shared browser auditor over real MCP stdio', async () => {
+  const client = new Client({ name: 'cursor-test', version: '1.0.0' });
+  try {
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: ['src/server.js'],
+        stderr: 'pipe',
+      }),
+    );
+    const result = await client.callTool({ name: 'get_cursor_audit', arguments: {} });
+    assert.ok(!result.isError);
+    assert.equal(
+      (result.structuredContent as { source: string }).source,
+      auditButtonCursors.toString(),
+    );
+    const review = await client.callTool({
+      name: 'review_svelte',
+      arguments: { source: '<button data-testid="b" class="cursor-default">Save</button>' },
+    });
+    assert.equal((review.structuredContent as { verdict: string }).verdict, 'fail');
+  } finally {
+    await client.close();
+  }
+});
+
+test('rejects inline and directive cursor resets on button controls', () => {
+  for (const source of [
+    '<button data-testid="b" style="cursor:default">Save</button>',
+    '<button data-testid="b" style:cursor="auto">Save</button>',
+    '<summary data-testid="b" class="cursor-default">More</summary>',
+  ])
+    assert.ok(reviewSvelte(source).findings.some((f) => f.rule === 'button-cursor'));
+});

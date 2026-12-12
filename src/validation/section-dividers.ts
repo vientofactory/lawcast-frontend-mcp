@@ -1,6 +1,7 @@
+import type { Snapshot } from '../design/types.js';
 import type { AST } from 'svelte/compiler';
 import postcss from 'postcss';
-import { snapshot } from './design.js';
+import { snapshot } from '../design/catalog.js';
 
 type Value = boolean | null;
 type Edge = 'top' | 'right' | 'bottom' | 'left';
@@ -11,6 +12,7 @@ export function inspectSectionDividers(
   ast: AST.Root,
   source: string,
   report: (rule: 'section-divider' | 'divider-review', message: string, offset: number) => void,
+  context: Snapshot = snapshot,
 ) {
   const css = ast.css ? source.slice(ast.css.content.start, ast.css.content.end) : '';
   let parsed: postcss.Root;
@@ -237,7 +239,7 @@ export function inspectSectionDividers(
       visible('bottom') &&
       !(visible('top') && visible('left') && visible('right'))
     ) {
-      uncertain = snapshot.cssRules.some(
+      uncertain = context.cssRules.some(
         (rule) =>
           rule.path.endsWith('.css') &&
           [...rule.selector.matchAll(/\.([\w-]+)/g)].some((match) => tokens.includes(match[1])) &&

@@ -1,6 +1,6 @@
-import { auditRenderedLayout } from '../src/layout-audit.js';
-import { getDesignSystem, getComponent } from '../src/design.js';
-import type { ReviewResult } from '../src/types.js';
+import { auditRenderedLayout } from '../src/browser/layout-audit.js';
+import { getDesignSystem, getComponent } from '../src/design/catalog.js';
+import type { ReviewResult } from '../src/design/types.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,10 +23,13 @@ test('serves tools, resources and prompts over real MCP stdio', async () => {
     const tools = await client.listTools();
     assert.deepEqual(tools.tools.map((item) => item.name).sort(), [
       'get_component',
+      'get_cursor_audit',
       'get_design_system',
       'get_layout_audit',
       'get_responsive_audit',
       'get_style_rules',
+      'review_css',
+      'review_project',
       'review_svelte',
     ]);
     for (const tool of tools.tools) assert.equal(tool.annotations?.readOnlyHint, true);
@@ -188,7 +191,7 @@ test('legacy server launcher works outside the package directory', async () => {
         stderr: 'pipe',
       }),
     );
-    assert.equal((await client.listTools()).tools.length, 6);
+    assert.equal((await client.listTools()).tools.length, 9);
     const result = await client.callTool({
       name: 'get_component',
       arguments: { name: 'ModalShell.svelte' },
