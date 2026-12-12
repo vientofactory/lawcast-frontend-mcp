@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm, cp, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, cp, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -390,4 +390,62 @@ test('rejects newly forbidden cursor debt in the original Header without refresh
     assert.equal(header.legacyDebt.length, baseline.files[filename].findings.length);
     baseline.files[filename].findings = reviewSvelte(entry.source, filename).findings;
     assert.equal((await checkProject(root, baseline)).passed, false);
+  }));
+
+test('accepts only explicitly registered subject variants and keeps finding budgets unchanged', () =>
+  fixture(async (root, baseline) => {
+    const filename = 'src/lib/components/AIBriefingCard.svelte';
+    const original = snapshot.sources[filename].source;
+    const candidate = original.replace('box-shadow: none;', 'box-shadow: none; padding: 1rem;');
+    await writeFile(join(root, filename), candidate);
+    const { tool, output } = await refreshedTool(root, baseline);
+    assert.equal(output.passed, false);
+    assert.ok(output.reviewTasks.some((t) => t.filename === filename && t.status === 'pending'));
+    const { reviewSubject } = await import('../src/validation/review-subject.js');
+    const subjectsPath = join(tool, 'design/review-subjects.json');
+    const subjects = JSON.parse(await readFile(subjectsPath, 'utf8'));
+    const previous = subjects.files[filename];
+    subjects.files[filename] = [previous, reviewSubject(candidate, filename)];
+    await writeFile(subjectsPath, JSON.stringify(subjects));
+    const run = () =>
+      spawnSync(process.execPath, [join(tool, 'dist/src/entrypoints/cli.js'), '--project', root], {
+        encoding: 'utf8',
+        maxBuffer: 4 * 1024 * 1024,
+      });
+    assert.equal(run().status, 0);
+    await writeFile(join(root, filename), original);
+    assert.equal(run().status, 0);
+    const mutated = candidate.replace('padding: 1rem;', 'padding: 99rem;');
+    await writeFile(join(root, filename), mutated);
+    assert.equal(run().status, 1);
+    const violation = candidate.replace('padding: 1rem;', 'padding: 1rem; outline: none;');
+    subjects.files[filename].push(reviewSubject(violation, filename));
+    await writeFile(subjectsPath, JSON.stringify(subjects));
+    await writeFile(join(root, filename), violation);
+    const rejected = run();
+    assert.equal(rejected.status, 1);
+    assert.ok(
+      JSON.parse(rejected.stdout)
+        .results.find((r: { filename: string }) => r.filename === filename)
+        .activeFindings.some((f: { rule: string }) => f.rule === 'focus-hidden'),
+    );
+  }));
+
+test('fails closed for empty, malformed and duplicated trusted subject variants', () =>
+  fixture(async (root, baseline) => {
+    const { tool } = await refreshedTool(root, baseline);
+    const subjectsPath = join(tool, 'design/review-subjects.json');
+    const original = JSON.parse(await readFile(subjectsPath, 'utf8'));
+    const filename = Object.keys(original.files)[0];
+    for (const invalid of [[], ['not-a-sha256'], ['0'.repeat(64), '0'.repeat(64)]]) {
+      original.files[filename] = invalid;
+      await writeFile(subjectsPath, JSON.stringify(original));
+      const result = spawnSync(
+        process.execPath,
+        [join(tool, 'dist/src/entrypoints/cli.js'), '--project', root],
+        { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
+      );
+      assert.notEqual(result.status, 0);
+      assert.ok(result.stderr.length > 0);
+    }
   }));

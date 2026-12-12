@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createSnapshot } from '../design/snapshot.js';
@@ -28,9 +29,28 @@ export interface ReviewBaseline {
 const trustedBaseline: { schemaVersion: 1; files: Record<string, string> } = JSON.parse(
   await readFile(new URL('../../../design/review-allowances.json', import.meta.url), 'utf8'),
 );
-const trustedSubjects: { schemaVersion: number; files: Record<string, string> } = JSON.parse(
-  await readFile(new URL('../../../design/review-subjects.json', import.meta.url), 'utf8'),
-);
+const subjectHash = z.string().regex(/^[a-f0-9]{64}$/);
+const trustedSubjects = z
+  .object({
+    schemaVersion: z.literal(1),
+    files: z.record(
+      z.string(),
+      z.union([
+        subjectHash,
+        z
+          .array(subjectHash)
+          .min(1)
+          .refine((subjects) => new Set(subjects).size === subjects.length, {
+            message: 'Duplicate reviewed subjects are not allowed.',
+          }),
+      ]),
+    ),
+  })
+  .parse(
+    JSON.parse(
+      await readFile(new URL('../../../design/review-subjects.json', import.meta.url), 'utf8'),
+    ),
+  );
 const cssDebt: { schemaVersion: number; files: Record<string, Record<string, number>> } =
   JSON.parse(await readFile(new URL('../../../design/css-debt.json', import.meta.url), 'utf8'));
 // Diagnostic identity/counts prevent additions; semantic subjects prevent stale review reuse.
@@ -80,9 +100,12 @@ export async function checkProject(
     } catch {
       subjectFingerprint = entry.sha256;
     }
-    const sameSubject =
-      Object.hasOwn(trustedSubjects.files, filename) &&
-      trustedSubjects.files[filename] === subjectFingerprint;
+    const approvedSubjects = Object.hasOwn(trustedSubjects.files, filename)
+      ? trustedSubjects.files[filename]
+      : [];
+    const sameSubject = (
+      typeof approvedSubjects === 'string' ? [approvedSubjects] : approvedSubjects
+    ).includes(subjectFingerprint);
     const allowance = Object.hasOwn(baseline.files, filename)
       ? baseline.files[filename]
       : undefined;

@@ -1,7 +1,10 @@
 {
   "schemaVersion": 1,
   "files": {
-    "src/app.css": "5a80f9c9c8844811c478b004d3fe32bc9a5f007dd935b7b5d67ea9e92c147e1c",
+    "src/app.css": [
+      "5a80f9c9c8844811c478b004d3fe32bc9a5f007dd935b7b5d67ea9e92c147e1c",
+      "837106320cc76ca88cfbcdf91a931818c3015877e4f120f0d7d628ae3a2b4c8f"
+    ],
     "src/lib/components/AIBriefingCard.svelte": "22b12d6ba9cd53faac0ae3eaf64418c9879301e0bcb908c47416e6adceb10807",
     "src/lib/components/Alert.svelte": "4112cf50179b229f2d8f9735f6ab2e191276e3300f2ec13e782098ca6ec0a879",
     "src/lib/components/AppConnectionStatus.svelte": "b423c05b232533192f34f6f86f08debd1240b861e70aced760d440fe34e5cc3d",
@@ -17,7 +20,10 @@
     "src/lib/components/Footer.svelte": "4510610ff9d06075f27f359fc7b3ad63fcb97356bf8e999a03aa90617a4c4376",
     "src/lib/components/FormFeedback.svelte": "198e53f7211c494774f9eda35f055cfe3449599d87256396b40ce2f92ee874ae",
     "src/lib/components/FullUnsubscribeConfirmModal.svelte": "045cf105d8aede01f083724c6f50e5a80dddd56aea79d2ba09ff6deb62cd19f3",
-    "src/lib/components/Header.svelte": "aa2efc11c9ae6bc771e3f3c5c2b991bda415c38eb8b83341c13b535300382ba6",
+    "src/lib/components/Header.svelte": [
+      "aa2efc11c9ae6bc771e3f3c5c2b991bda415c38eb8b83341c13b535300382ba6",
+      "c5ac52af2d231c4ea534ffcc0f26f01b5f975b8c0ee54983d80cdd4f9234c220"
+    ],
     "src/lib/components/HomeChangeExample.svelte": "41cd6f4a06805364d599682a62ae6a4c09cc1ed65b187b63fab160cb5e441188",
     "src/lib/components/IosInstallHelp.svelte": "031c7f6efe277dc092b456d37219d9654180e7633cc977cfb725c0faa3362c32",
     "src/lib/components/LegalNoticeDocument.svelte": "038f92be9f3282e02c1fcef57bb6e96cfe5223f28b132b35791beda57917c234",
