@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm, cp, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, cp, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { snapshot, policy } from '../src/design.js';
-import { createSnapshot } from '../src/snapshot.js';
+import { snapshot, policy } from '../src/design/catalog.js';
+import { createSnapshot } from '../src/design/snapshot.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import type { ReviewResult } from '../src/types.js';
-import { reviewSvelte } from '../src/review.js';
-import { checkProject, type ReviewBaseline } from '../src/project.js';
+import type { ReviewResult } from '../src/design/types.js';
+import { reviewSvelte } from '../src/validation/svelte.js';
+import { checkProject, type ReviewBaseline } from '../src/validation/project.js';
 
 async function fixture(action: (root: string, baseline: ReviewBaseline) => Promise<void>) {
   const root = await mkdtemp(join(tmpdir(), 'lawcast-snapshot-'));
@@ -22,6 +22,11 @@ async function fixture(action: (root: string, baseline: ReviewBaseline) => Promi
     );
     for (const [filename, entry] of Object.entries(snapshot.sources)) {
       await mkdir(dirname(join(root, filename)), { recursive: true });
+      // The original Header has newly forbidden cursor debt; its rejection is tested separately.
+      if (filename === 'src/lib/components/Header.svelte') {
+        await writeFile(join(root, filename), '<header>Policy fixture</header>');
+        continue;
+      }
       await writeFile(join(root, filename), entry.source);
       if (!filename.endsWith('.svelte')) continue;
       const result = reviewSvelte(entry.source, filename);
@@ -39,7 +44,7 @@ async function fixture(action: (root: string, baseline: ReviewBaseline) => Promi
   }
 }
 
-test('accepts the exact adoption inventory and rejects missing or unsupported allowances', () =>
+test('accepts eligible adoption subjects and rejects missing or unsupported allowances', () =>
   fixture(async (root, baseline) => {
     assert.equal((await checkProject(root, baseline)).passed, true);
     const filename = Object.keys(baseline.files)[0];
@@ -54,25 +59,21 @@ test('accepts the exact adoption inventory and rejects missing or unsupported al
     assert.equal((await checkProject(root, baseline)).passed, false);
   }));
 
-test('rejects stale source, added routes, missing routes and version-only changes', () =>
+test('checks source edits, added and removed routes and versions without snapshot refresh', () =>
   fixture(async (root, baseline) => {
     const filename = Object.keys(snapshot.sources).find((name) => name.endsWith('.svelte'))!;
-    await writeFile(join(root, filename), snapshot.sources[filename].source + '\n');
-    await assert.rejects(checkProject(root, baseline), /Stale design snapshot/);
-    await writeFile(join(root, filename), snapshot.sources[filename].source);
+    await writeFile(join(root, filename), '\n' + snapshot.sources[filename].source);
+    assert.equal((await checkProject(root, baseline)).passed, true);
     const added = join(root, 'src/routes/new/+page.svelte');
     await mkdir(dirname(added), { recursive: true });
     await writeFile(added, '<p>New</p>');
-    await assert.rejects(checkProject(root, baseline), /Stale design snapshot/);
-    await rm(dirname(added), { recursive: true });
+    assert.equal((await checkProject(root, baseline)).passed, true);
     await writeFile(join(root, 'package.json'), JSON.stringify({ version: '0.0.0' }));
-    await assert.rejects(checkProject(root, baseline), /Stale design snapshot/);
-    await writeFile(
-      join(root, 'package.json'),
-      JSON.stringify({ version: snapshot.frontendVersion }),
-    );
-    await rm(join(root, filename));
-    await assert.rejects(checkProject(root, baseline));
+    assert.equal((await checkProject(root, baseline)).passed, true);
+    await rm(added);
+    assert.equal((await checkProject(root, baseline)).passed, true);
+    await writeFile(join(root, filename), '<button class="bg-red-500">Save</button>');
+    assert.equal((await checkProject(root, baseline)).passed, false);
   }));
 
 test('flushes complete project JSON through a pipe before exiting', () =>
@@ -103,11 +104,17 @@ async function refreshedTool(root: string, baseline: ReviewBaseline) {
     new URL('../../design/review-allowances.json', import.meta.url),
     join(tool, 'design/review-allowances.json'),
   );
+  for (const file of ['review-subjects.json', 'css-debt.json'])
+    await cp(new URL(`../../design/${file}`, import.meta.url), join(tool, 'design', file));
   await writeFile(join(root, 'design-review-baseline.json'), JSON.stringify(baseline));
-  const cli = spawnSync(process.execPath, [join(tool, 'dist/src/cli.js'), '--project', root], {
-    encoding: 'utf8',
-    maxBuffer: 4 * 1024 * 1024,
-  });
+  const cli = spawnSync(
+    process.execPath,
+    [join(tool, 'dist/src/entrypoints/cli.js'), '--project', root],
+    {
+      encoding: 'utf8',
+      maxBuffer: 4 * 1024 * 1024,
+    },
+  );
   assert.equal(cli.stderr, '');
   const output = JSON.parse(cli.stdout) as Awaited<ReturnType<typeof checkProject>>;
   return { tool, current, cli, output };
@@ -134,7 +141,7 @@ test('rejects observed-only classes after real snapshot regeneration in CLI and 
       await client.connect(
         new StdioClientTransport({
           command: process.execPath,
-          args: [join(tool, 'dist/src/server.js')],
+          args: [join(tool, 'dist/src/entrypoints/server.js')],
           stderr: 'pipe',
         }),
       );
@@ -189,12 +196,12 @@ test('reviews imported components anywhere in src after snapshot regeneration', 
     assert.ok(findings.some((finding) => finding.rule === 'missing-testid'));
   }));
 
-test('tracks new nested components and CSS and rejects stale additions, edits, deletions and symlinks', () =>
+test('tracks live nested components and CSS and rejects symlinks', () =>
   fixture(async (root, baseline) => {
     const component = join(root, 'src/lib/widgets/deep/Probe.svelte');
     await mkdir(dirname(component), { recursive: true });
     await writeFile(component, '<p>Probe</p>');
-    await assert.rejects(checkProject(root, baseline), /Stale design snapshot/);
+    assert.equal((await checkProject(root, baseline)).passed, true);
     assert.ok((await createSnapshot(root)).sources['src/lib/widgets/deep/Probe.svelte']);
     await writeFile(component, '<p>Edited</p>');
     assert.ok(
@@ -228,25 +235,30 @@ test('accepts valid outside components and real CSS definitions but rechecks edi
       '<script>import Unchecked from "#lib/Unchecked.svelte"; import "#lib/probe.css";</script><Unchecked />',
     );
     const { tool, cli, output } = await refreshedTool(root, baseline);
-    assert.equal(cli.status, 0, cli.stderr);
-    assert.equal(output.passed, true);
+    assert.equal(cli.status, 1, cli.stderr);
+    assert.equal(output.mechanicalPassed, true);
+    assert.equal(output.reviewComplete, false);
+    assert.ok(
+      output.reviewTasks.some((t) => t.rule === 'shared-css-cascade' && t.status === 'pending'),
+    );
     const run = () =>
-      spawnSync(process.execPath, [join(tool, 'dist/src/cli.js'), '--project', root], {
+      spawnSync(process.execPath, [join(tool, 'dist/src/entrypoints/cli.js'), '--project', root], {
         encoding: 'utf8',
         maxBuffer: 4 * 1024 * 1024,
       });
     await writeFile(component, '<button class="bg-red-500">Save</button>');
     const stale = run();
-    assert.equal(stale.status, 2);
-    assert.match(stale.stderr, /Stale design snapshot/);
+    assert.equal(stale.status, 1);
+    assert.equal(JSON.parse(stale.stdout).passed, false);
     await writeFile(join(tool, 'design/snapshot.json'), JSON.stringify(await createSnapshot(root)));
     const refreshed = run();
     assert.equal(refreshed.status, 1);
     assert.equal(JSON.parse(refreshed.stdout).passed, false);
     await rm(component);
     const removed = run();
-    assert.equal(removed.status, 2);
-    assert.match(removed.stderr, /Stale design snapshot/);
+    assert.equal(removed.status, 1);
+    assert.equal(JSON.parse(removed.stdout).mechanicalPassed, true);
+    assert.ok(JSON.parse(removed.stdout).pendingReviewCount > 0);
   }));
 
 test('rejects a duplicate-boundary allowance after real snapshot regeneration', () =>
@@ -311,5 +323,129 @@ test('rejects self-approved errors and review findings even after snapshot regen
       assert.equal(cli.status, 1);
       assert.equal(output.passed, false);
       assert.equal(output.results.find((item) => item.filename === filename)?.allowed, false);
+    }
+  }));
+
+test('uses new CSS definitions without refreshing the reference snapshot', () =>
+  fixture(async (root, baseline) => {
+    await writeFile(join(root, 'src/lib/Live.svelte'), '<p class="lc-current-only">Live</p>');
+    await writeFile(join(root, 'src/live.css'), '.lc-current-only { padding: 1rem }');
+    const added = await checkProject(root, baseline);
+    assert.equal(added.mechanicalPassed, true);
+    assert.equal(added.reviewComplete, false);
+    assert.ok(added.reviewTasks.some((t) => t.filename === 'src/live.css'));
+    await rm(join(root, 'src/live.css'));
+    const checked = await checkProject(root, baseline);
+    assert.equal(checked.passed, false);
+    assert.ok(
+      checked.results
+        .find((r) => r.filename === 'src/lib/Live.svelte')
+        ?.findings.some((f) => f.rule === 'unknown-class'),
+    );
+  }));
+
+test('retains trusted diagnostic budgets across harmless edits but rejects added occurrences', () =>
+  fixture(async (root, baseline) => {
+    const filename = Object.keys(baseline.files).find((name) => {
+      const allowance = baseline.files[name];
+      return allowance.findings.some(
+        (f) => f.rule === 'custom-style' && f.message.includes('text-xs'),
+      );
+    })!;
+    assert.ok(filename);
+    const original = snapshot.sources[filename].source;
+    await writeFile(join(root, filename), '\n\n' + original);
+    assert.equal((await checkProject(root, baseline)).passed, true);
+    await writeFile(
+      join(root, filename),
+      original + '\n<p class="text-xs">Additional small text</p>',
+    );
+    const checked = await checkProject(root, baseline);
+    assert.equal(checked.results.find((r) => r.filename === filename)?.allowed, false);
+    assert.equal(checked.passed, false);
+    await writeFile(join(root, filename), '<p>Resolved</p>');
+    assert.equal((await checkProject(root, baseline)).passed, true);
+    await rm(join(root, filename));
+    assert.equal((await checkProject(root, baseline)).passed, true);
+  }));
+
+test('rejects newly forbidden cursor debt in the original Header without refreshing approval catalogs', () =>
+  fixture(async (root, baseline) => {
+    const filename = 'src/lib/components/Header.svelte';
+    const entry = snapshot.sources[filename];
+    await writeFile(join(root, filename), entry.source);
+    baseline.files[filename] = {
+      sha256: entry.sha256,
+      findings: reviewSvelte(entry.source, filename).findings.filter(
+        (f) => f.rule !== 'button-cursor',
+      ),
+      reason: 'Original adoption diagnostics',
+      evidence: 'Original source retained; no new cursor approval',
+    };
+    const result = await checkProject(root, baseline);
+    assert.equal(result.mechanicalPassed, false);
+    assert.equal(result.passed, false);
+    const header = result.results.find((r) => r.filename === filename)!;
+    assert.ok(header.activeFindings.some((f) => f.rule === 'button-cursor'));
+    assert.equal(header.legacyDebt.length, baseline.files[filename].findings.length);
+    baseline.files[filename].findings = reviewSvelte(entry.source, filename).findings;
+    assert.equal((await checkProject(root, baseline)).passed, false);
+  }));
+
+test('accepts only explicitly registered subject variants and keeps finding budgets unchanged', () =>
+  fixture(async (root, baseline) => {
+    const filename = 'src/lib/components/AIBriefingCard.svelte';
+    const original = snapshot.sources[filename].source;
+    const candidate = original.replace('box-shadow: none;', 'box-shadow: none; padding: 1rem;');
+    await writeFile(join(root, filename), candidate);
+    const { tool, output } = await refreshedTool(root, baseline);
+    assert.equal(output.passed, false);
+    assert.ok(output.reviewTasks.some((t) => t.filename === filename && t.status === 'pending'));
+    const { reviewSubject } = await import('../src/validation/review-subject.js');
+    const subjectsPath = join(tool, 'design/review-subjects.json');
+    const subjects = JSON.parse(await readFile(subjectsPath, 'utf8'));
+    const previous = subjects.files[filename];
+    subjects.files[filename] = [previous, reviewSubject(candidate, filename)];
+    await writeFile(subjectsPath, JSON.stringify(subjects));
+    const run = () =>
+      spawnSync(process.execPath, [join(tool, 'dist/src/entrypoints/cli.js'), '--project', root], {
+        encoding: 'utf8',
+        maxBuffer: 4 * 1024 * 1024,
+      });
+    assert.equal(run().status, 0);
+    await writeFile(join(root, filename), original);
+    assert.equal(run().status, 0);
+    const mutated = candidate.replace('padding: 1rem;', 'padding: 99rem;');
+    await writeFile(join(root, filename), mutated);
+    assert.equal(run().status, 1);
+    const violation = candidate.replace('padding: 1rem;', 'padding: 1rem; outline: none;');
+    subjects.files[filename].push(reviewSubject(violation, filename));
+    await writeFile(subjectsPath, JSON.stringify(subjects));
+    await writeFile(join(root, filename), violation);
+    const rejected = run();
+    assert.equal(rejected.status, 1);
+    assert.ok(
+      JSON.parse(rejected.stdout)
+        .results.find((r: { filename: string }) => r.filename === filename)
+        .activeFindings.some((f: { rule: string }) => f.rule === 'focus-hidden'),
+    );
+  }));
+
+test('fails closed for empty, malformed and duplicated trusted subject variants', () =>
+  fixture(async (root, baseline) => {
+    const { tool } = await refreshedTool(root, baseline);
+    const subjectsPath = join(tool, 'design/review-subjects.json');
+    const original = JSON.parse(await readFile(subjectsPath, 'utf8'));
+    const filename = Object.keys(original.files)[0];
+    for (const invalid of [[], ['not-a-sha256'], ['0'.repeat(64), '0'.repeat(64)]]) {
+      original.files[filename] = invalid;
+      await writeFile(subjectsPath, JSON.stringify(original));
+      const result = spawnSync(
+        process.execPath,
+        [join(tool, 'dist/src/entrypoints/cli.js'), '--project', root],
+        { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 },
+      );
+      assert.notEqual(result.status, 0);
+      assert.ok(result.stderr.length > 0);
     }
   }));

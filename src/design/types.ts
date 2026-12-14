@@ -46,6 +46,7 @@ export type RuleId =
   | 'async-loading'
   | 'custom-modal'
   | 'missing-testid'
+  | 'button-cursor'
   | 'focus-hidden'
   | 'legacy-svelte'
   | 'dynamic-style'
@@ -60,6 +61,7 @@ export interface Policy {
 }
 export type DesignTopic = 'all' | 'tokens' | 'classes' | 'components' | 'patterns' | 'rules';
 export interface Finding {
+  subject?: string;
   rule: RuleId;
   severity: 'error' | 'review';
   line: number;
