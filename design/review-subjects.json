@@ -33,7 +33,10 @@
     "src/lib/components/MarkdownBody.svelte": "091d2b894f291f50e69cfb773e5a2d2d70b2300e23dbd3ce46a1994ff4e7c0fa",
     "src/lib/components/ModalCloseButton.svelte": "d4313f55ed4d602148cddbf72a188c42db829b59be36b30aa173baf71b858eac",
     "src/lib/components/ModalShell.svelte": "4c3c44b8d02eea459a88ac2fde6e5dc9da9b594fb00173e4184d1cc614d4fe1c",
-    "src/lib/components/NoticeChangeTimeline.svelte": "e0a050a3d87d1a5b3cfcb37cf8ca124af0fea3166c264cfa39c3203db339e4cd",
+    "src/lib/components/NoticeChangeTimeline.svelte": [
+      "e0a050a3d87d1a5b3cfcb37cf8ca124af0fea3166c264cfa39c3203db339e4cd",
+      "d52be1ec8f84dd75d0d06f58c9d3b06a145aeafa8b5cda13b8928d4272ba936d"
+    ],
     "src/lib/components/NoticeConsultationStatus.svelte": "74d4d34df67c7f3734b7da0b1b60bc93d5861e44355625b30964ee1cd747d7ad",
     "src/lib/components/NoticeRevisionCompare.svelte": "38042f1f6ed8f0b196fac798923d7edd8121c9c440e7bf65d4f5e79ec3cd432a",
     "src/lib/components/NoticeScreenshot.svelte": "7f1a828055181219f91b60bac9732a3357b34ea9af1ed435c7f823d7e3200abe",
@@ -74,7 +77,10 @@
     "src/lib/styles/pretendard.css": "c3ee4b128e1af14fd74dd21f75047259eb0098e0cec4acb783727ac37ed3b988",
     "src/routes/+error.svelte": "914f3982287e9f723ee9ff10e33f33e0595b2aabf7ea4e2356554606c67553d7",
     "src/routes/+layout.svelte": "27a12db05216279a21aed120186027ae223e02b1068e7b2a1fdd2ac15171ad09",
-    "src/routes/+page.svelte": "3e5e1b6f7b1b4c4313a74f47f07c17874c2d3e3069e34c975804dd64f662b216",
+    "src/routes/+page.svelte": [
+      "3e5e1b6f7b1b4c4313a74f47f07c17874c2d3e3069e34c975804dd64f662b216",
+      "906b330f3fe4fe3dae901243d1ccc484aca679991adfda4b9f7b8dc37419e2e0"
+    ],
     "src/routes/announcements/+page.svelte": "88985826ee4fa50439a1dcaeeaf7cf4f2003dd40b74cced689fbf020ca102715",
     "src/routes/announcements/[id]/+page.svelte": "3fb714d3a7b331578b2bd409724abfa84cbe11522f0572a883faf2ed85405207",
     "src/routes/cf-challenge-test/+page.svelte": "eb52dc44f8a00837ffbd7cabc8787809b896a761d63cffa1944eb7cc20f6a087",
@@ -84,7 +90,10 @@
     "src/routes/legal/versions/[version]/+page.svelte": "7a25202c73e375c3c157741c0a6cad6468bec25f80aa8bd52712d328ac45879f",
     "src/routes/license/+page.svelte": "76d685ddcaabe6edea1fee1300ac9e15650757efa6da4d66499f72e21f87b469",
     "src/routes/notices/+page.svelte": "a0782cb92bae1898680543a44dc2adc5ab203386a60672c0550860173ef185cf",
-    "src/routes/notices/[num]/+page.svelte": "425d8991140a5d6555d25fa629cafdc26dde48d3ac1aeb72d94f38ff5ce8d6db",
+    "src/routes/notices/[num]/+page.svelte": [
+      "425d8991140a5d6555d25fa629cafdc26dde48d3ac1aeb72d94f38ff5ce8d6db",
+      "2776be44b9176ff08c1687024c51ad86b5857106d8a25ce931fbcd2fce0e5800"
+    ],
     "src/routes/notices/[num]/discussions/[threadId]/+page.svelte": "4ca163729298d8169d8ae7ec7683f89579bc566e33b8cf6cb493210c6fb952d5",
     "src/routes/notices/changes/+page.svelte": "90f9293a4c92673e6f0994486da8fd838c52d635148f1c03fa5728b3927e3e94",
     "src/routes/notices/semantic-search/+page.svelte": "f722a9132a2025f5cc402c9da4b491d8fb5efe0bbe7f8ea70be15c445772ea9f",
