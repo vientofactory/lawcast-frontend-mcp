@@ -89,10 +89,14 @@
     "src/routes/legal/+page.svelte": "7a25202c73e375c3c157741c0a6cad6468bec25f80aa8bd52712d328ac45879f",
     "src/routes/legal/versions/[version]/+page.svelte": "7a25202c73e375c3c157741c0a6cad6468bec25f80aa8bd52712d328ac45879f",
     "src/routes/license/+page.svelte": "76d685ddcaabe6edea1fee1300ac9e15650757efa6da4d66499f72e21f87b469",
-    "src/routes/notices/+page.svelte": "a0782cb92bae1898680543a44dc2adc5ab203386a60672c0550860173ef185cf",
+    "src/routes/notices/+page.svelte": [
+      "a0782cb92bae1898680543a44dc2adc5ab203386a60672c0550860173ef185cf",
+      "b4582b8b9977188a78dab23a9b2b9cba295bb322d00ee5d64490be0b58b21279"
+    ],
     "src/routes/notices/[num]/+page.svelte": [
       "425d8991140a5d6555d25fa629cafdc26dde48d3ac1aeb72d94f38ff5ce8d6db",
-      "2776be44b9176ff08c1687024c51ad86b5857106d8a25ce931fbcd2fce0e5800"
+      "2776be44b9176ff08c1687024c51ad86b5857106d8a25ce931fbcd2fce0e5800",
+      "a95fbdcded617453dcc345000614fd47f6753bf1c1d679495dfd1df2a3f5faa3"
     ],
     "src/routes/notices/[num]/discussions/[threadId]/+page.svelte": "4ca163729298d8169d8ae7ec7683f89579bc566e33b8cf6cb493210c6fb952d5",
     "src/routes/notices/changes/+page.svelte": "90f9293a4c92673e6f0994486da8fd838c52d635148f1c03fa5728b3927e3e94",
