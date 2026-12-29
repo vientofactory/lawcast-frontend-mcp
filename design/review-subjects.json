@@ -13,7 +13,10 @@
     "src/lib/components/BrandLogo.svelte": "5b6051a976ab5360a097cc0e8a8e8aded99d4493e6e045ae257e31ea8d898451",
     "src/lib/components/CloudflareChallengeRecovery.svelte": "e0416139b2c0513a2ff77a8a78ac0860f3b1ef89a88f272833d5d4a21322fbc9",
     "src/lib/components/CloudflareChallengeReload.svelte": "bbda4424117d3b3041dfa501a25c37929504e28ccf7323ad3a0d1796ce4c5ff1",
-    "src/lib/components/CookieConsentBanner.svelte": "fa4d0fa0dacede01fd4bbe66479b5d5ecf9610d9f34baeaf68e86334d7999cb1",
+    "src/lib/components/CookieConsentBanner.svelte": [
+      "fa4d0fa0dacede01fd4bbe66479b5d5ecf9610d9f34baeaf68e86334d7999cb1",
+      "49aa06a476aec7325d6a715613718718ba3c2c827521e446de698d658ff7f1d8"
+    ],
     "src/lib/components/DevDebugPanel.svelte": "956dc61e3c02e143068e00d27b82c05c753ce7615d0d76d3a2a24b0b9a6e1803",
     "src/lib/components/DisclosureIndicator.svelte": "d5f66cb0a6eb02fb951abee771aeb823995dd2b01889c963fb3ee79ef40a4df8",
     "src/lib/components/FilterDialog.svelte": "b3f3dc9c0a89e4e8808a4060abee59de5ced11db75ab38d1b396a0d94356cd31",
@@ -22,7 +25,8 @@
     "src/lib/components/FullUnsubscribeConfirmModal.svelte": "045cf105d8aede01f083724c6f50e5a80dddd56aea79d2ba09ff6deb62cd19f3",
     "src/lib/components/Header.svelte": [
       "aa2efc11c9ae6bc771e3f3c5c2b991bda415c38eb8b83341c13b535300382ba6",
-      "c5ac52af2d231c4ea534ffcc0f26f01b5f975b8c0ee54983d80cdd4f9234c220"
+      "c5ac52af2d231c4ea534ffcc0f26f01b5f975b8c0ee54983d80cdd4f9234c220",
+      "467e7fa1a1dadfdbacb162a7feb83d9f9fe72ce67c17cfabdfd99015a80b7614"
     ],
     "src/lib/components/HomeChangeExample.svelte": "41cd6f4a06805364d599682a62ae6a4c09cc1ed65b187b63fab160cb5e441188",
     "src/lib/components/IosInstallHelp.svelte": "031c7f6efe277dc092b456d37219d9654180e7633cc977cfb725c0faa3362c32",
@@ -44,7 +48,10 @@
     "src/lib/components/NotificationItem.svelte": "e46d88e84c037fa616dfb2c1ec5fc8c619d7b099390a62353d0729894367fafc",
     "src/lib/components/NotificationViewport.svelte": "684b6a1e84a9a9ad2b8f94d7c7395a894ea82a4787852089a70892401f94d9cd",
     "src/lib/components/OpenSignalLoader.svelte": "4ceabd4933b81ba424a9f8728e23ca4de0c5f591a638ca2fa746058f1004c86a",
-    "src/lib/components/PaginationNav.svelte": "c0b3825419ef3706c003c0fbfa2fcef09a2df7a4e529ee065178a8fc960a0e1f",
+    "src/lib/components/PaginationNav.svelte": [
+      "c0b3825419ef3706c003c0fbfa2fcef09a2df7a4e529ee065178a8fc960a0e1f",
+      "ec77a50711bdfeae486fba890bbefaf2cfd0c5bcba165662ad68c01a9ccb2177"
+    ],
     "src/lib/components/PwaInstallPrompt.svelte": "8d21e2d6edde60e84807d73b199c2d204e02f4cc704f4473f68b8c2cd56e88d5",
     "src/lib/components/RateLimitOverlay.svelte": "45df663749558af13221d34545dfd20a3e221a149e444ce98fede8c43def8763",
     "src/lib/components/RecentDiscussions.svelte": "d19482a8a906aebeb1c8b03cba0f746169fac8bb645661051c60f5b816b97495",
@@ -55,7 +62,10 @@
     "src/lib/components/SearchTiming.svelte": "e5245f0f870032bdb16e525876cfc7c6ad92d093c29853b01368407390dbb060",
     "src/lib/components/SearchTimingComparison.svelte": "c0840d69e1100757e48fe92ff2ebb50b9e9e3ea8cfe2c92933fd815c14762523",
     "src/lib/components/SearchTimingDock.svelte": "15232b38d2b83c7a1507ac2dcc72f8f54f9b5b27fb1978eb5699295efe730875",
-    "src/lib/components/SemanticEngineStatus.svelte": "e57a76fea9b29645d2d2f73ce170d0afe222c78449b87187e994724b244ee6e4",
+    "src/lib/components/SemanticEngineStatus.svelte": [
+      "e57a76fea9b29645d2d2f73ce170d0afe222c78449b87187e994724b244ee6e4",
+      "4ddbccb99f0b3e32b96612f26f8a5d5dd1c19f84d00a95bcd2e4133e3a51526c"
+    ],
     "src/lib/components/SemanticSearchUnavailableNotice.svelte": "46c654adf06d1f983d1068fa42d6aaaa0494f2355d8841c8392b9a0fa8d6ce6d",
     "src/lib/components/SeoHead.svelte": "442166c7a2c99d822574ef57ad1f5e10fa95abcbf7931d32afcb570190727d39",
     "src/lib/components/ServerOfflineState.svelte": "955bc7a224bcc23ca8ca0811170b4558df73a32df3186462205053d2effd7cd7",
@@ -75,14 +85,16 @@
     "src/lib/components/discussions/ThreadListView.svelte": "56fd4460df5d5c6d63d37ea33e734a5b0c5ea7f5a741172ae59352a91ccd6f68",
     "src/lib/styles/layout.css": [
       "3c272df1743ce251b204a7846dcb6ee0657529ef182550182c514b46788b3615",
-      "ee8fce5b71d19facce982ab23dc000092220c8ac3f55d8eacd2bcf6b1b3155da"
+      "ee8fce5b71d19facce982ab23dc000092220c8ac3f55d8eacd2bcf6b1b3155da",
+      "6e870f57bcd2ea6405848da214edd17db84ff4d31358b298220f541e2dc92dbf"
     ],
     "src/lib/styles/pretendard.css": "c3ee4b128e1af14fd74dd21f75047259eb0098e0cec4acb783727ac37ed3b988",
     "src/routes/+error.svelte": "914f3982287e9f723ee9ff10e33f33e0595b2aabf7ea4e2356554606c67553d7",
     "src/routes/+layout.svelte": "27a12db05216279a21aed120186027ae223e02b1068e7b2a1fdd2ac15171ad09",
     "src/routes/+page.svelte": [
       "3e5e1b6f7b1b4c4313a74f47f07c17874c2d3e3069e34c975804dd64f662b216",
-      "906b330f3fe4fe3dae901243d1ccc484aca679991adfda4b9f7b8dc37419e2e0"
+      "906b330f3fe4fe3dae901243d1ccc484aca679991adfda4b9f7b8dc37419e2e0",
+      "02ec15a74452063968b17c87a9bbb85a47e6061a1e27a56f327559f5ac0a6ec3"
     ],
     "src/routes/announcements/+page.svelte": "88985826ee4fa50439a1dcaeeaf7cf4f2003dd40b74cced689fbf020ca102715",
     "src/routes/announcements/[id]/+page.svelte": "3fb714d3a7b331578b2bd409724abfa84cbe11522f0572a883faf2ed85405207",
@@ -95,14 +107,16 @@
     "src/routes/notices/+page.svelte": [
       "a0782cb92bae1898680543a44dc2adc5ab203386a60672c0550860173ef185cf",
       "b4582b8b9977188a78dab23a9b2b9cba295bb322d00ee5d64490be0b58b21279",
-      "6a1268790634ac9c84e17c1daa2239ab7575a3ae8a6b26af9986ff8d6e7219ff"
+      "6a1268790634ac9c84e17c1daa2239ab7575a3ae8a6b26af9986ff8d6e7219ff",
+      "8bb18062fea025d092c027d35bf3c2341d3e151d9663e8d1f8fd2fd78af09823"
     ],
     "src/routes/notices/[num]/+page.svelte": [
       "425d8991140a5d6555d25fa629cafdc26dde48d3ac1aeb72d94f38ff5ce8d6db",
       "2776be44b9176ff08c1687024c51ad86b5857106d8a25ce931fbcd2fce0e5800",
       "a95fbdcded617453dcc345000614fd47f6753bf1c1d679495dfd1df2a3f5faa3",
       "fda4b301b4979c749cddd73141fd3a16a4932579c9d40faaaa1e3d7c16cab06c",
-      "75b03cd969689c84aa1dc271f4942dd471336ee2f4bf68ea9b16360fcc7c50c9"
+      "75b03cd969689c84aa1dc271f4942dd471336ee2f4bf68ea9b16360fcc7c50c9",
+      "8f524a7c0b795e1ce223ced5ee9a881cc24138480f64b3e7fe84e34e0a861c0a"
     ],
     "src/routes/notices/[num]/discussions/[threadId]/+page.svelte": "4ca163729298d8169d8ae7ec7683f89579bc566e33b8cf6cb493210c6fb952d5",
     "src/routes/notices/changes/+page.svelte": "90f9293a4c92673e6f0994486da8fd838c52d635148f1c03fa5728b3927e3e94",
