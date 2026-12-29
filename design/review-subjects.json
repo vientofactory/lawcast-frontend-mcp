@@ -86,7 +86,8 @@
     "src/lib/styles/layout.css": [
       "3c272df1743ce251b204a7846dcb6ee0657529ef182550182c514b46788b3615",
       "ee8fce5b71d19facce982ab23dc000092220c8ac3f55d8eacd2bcf6b1b3155da",
-      "6e870f57bcd2ea6405848da214edd17db84ff4d31358b298220f541e2dc92dbf"
+      "6e870f57bcd2ea6405848da214edd17db84ff4d31358b298220f541e2dc92dbf",
+      "a70fe6b91d873b09a2326ba6abfce0bcf836aaa83b91f9cb34191303901b8476"
     ],
     "src/lib/styles/pretendard.css": "c3ee4b128e1af14fd74dd21f75047259eb0098e0cec4acb783727ac37ed3b988",
     "src/routes/+error.svelte": "914f3982287e9f723ee9ff10e33f33e0595b2aabf7ea4e2356554606c67553d7",
