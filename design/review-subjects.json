@@ -15,18 +15,24 @@
     "src/lib/components/CloudflareChallengeReload.svelte": "bbda4424117d3b3041dfa501a25c37929504e28ccf7323ad3a0d1796ce4c5ff1",
     "src/lib/components/CookieConsentBanner.svelte": [
       "fa4d0fa0dacede01fd4bbe66479b5d5ecf9610d9f34baeaf68e86334d7999cb1",
-      "49aa06a476aec7325d6a715613718718ba3c2c827521e446de698d658ff7f1d8"
+      "49aa06a476aec7325d6a715613718718ba3c2c827521e446de698d658ff7f1d8",
+      "0408b471d5ba7629ca1b3af558264c12a72d26470d3021374748832822f8ca4b",
+      "d0de62b37d240d526c8fc720c41daa11fe22f11ea1552492426f2cd63f3a4c9d"
     ],
     "src/lib/components/DevDebugPanel.svelte": "956dc61e3c02e143068e00d27b82c05c753ce7615d0d76d3a2a24b0b9a6e1803",
     "src/lib/components/DisclosureIndicator.svelte": "d5f66cb0a6eb02fb951abee771aeb823995dd2b01889c963fb3ee79ef40a4df8",
     "src/lib/components/FilterDialog.svelte": "b3f3dc9c0a89e4e8808a4060abee59de5ced11db75ab38d1b396a0d94356cd31",
-    "src/lib/components/Footer.svelte": "4510610ff9d06075f27f359fc7b3ad63fcb97356bf8e999a03aa90617a4c4376",
+    "src/lib/components/Footer.svelte": [
+      "4510610ff9d06075f27f359fc7b3ad63fcb97356bf8e999a03aa90617a4c4376",
+      "0f5f5809d850fd3965750d5f3fab9c8ba404eac4a438d8aefd52f9f444aba377"
+    ],
     "src/lib/components/FormFeedback.svelte": "198e53f7211c494774f9eda35f055cfe3449599d87256396b40ce2f92ee874ae",
     "src/lib/components/FullUnsubscribeConfirmModal.svelte": "045cf105d8aede01f083724c6f50e5a80dddd56aea79d2ba09ff6deb62cd19f3",
     "src/lib/components/Header.svelte": [
       "aa2efc11c9ae6bc771e3f3c5c2b991bda415c38eb8b83341c13b535300382ba6",
       "c5ac52af2d231c4ea534ffcc0f26f01b5f975b8c0ee54983d80cdd4f9234c220",
-      "467e7fa1a1dadfdbacb162a7feb83d9f9fe72ce67c17cfabdfd99015a80b7614"
+      "467e7fa1a1dadfdbacb162a7feb83d9f9fe72ce67c17cfabdfd99015a80b7614",
+      "fef92751bfa506e9d694d0d396063f28fd095831c440e85152587ba8886b07d1"
     ],
     "src/lib/components/HomeChangeExample.svelte": "41cd6f4a06805364d599682a62ae6a4c09cc1ed65b187b63fab160cb5e441188",
     "src/lib/components/IosInstallHelp.svelte": "031c7f6efe277dc092b456d37219d9654180e7633cc977cfb725c0faa3362c32",
@@ -64,7 +70,8 @@
     "src/lib/components/SearchTimingDock.svelte": "15232b38d2b83c7a1507ac2dcc72f8f54f9b5b27fb1978eb5699295efe730875",
     "src/lib/components/SemanticEngineStatus.svelte": [
       "e57a76fea9b29645d2d2f73ce170d0afe222c78449b87187e994724b244ee6e4",
-      "4ddbccb99f0b3e32b96612f26f8a5d5dd1c19f84d00a95bcd2e4133e3a51526c"
+      "4ddbccb99f0b3e32b96612f26f8a5d5dd1c19f84d00a95bcd2e4133e3a51526c",
+      "701ff74395f6417b38d9308e06d58bd12b3092b2ee9330d985048959e8196e5a"
     ],
     "src/lib/components/SemanticSearchUnavailableNotice.svelte": "46c654adf06d1f983d1068fa42d6aaaa0494f2355d8841c8392b9a0fa8d6ce6d",
     "src/lib/components/SeoHead.svelte": "442166c7a2c99d822574ef57ad1f5e10fa95abcbf7931d32afcb570190727d39",
@@ -87,11 +94,16 @@
       "3c272df1743ce251b204a7846dcb6ee0657529ef182550182c514b46788b3615",
       "ee8fce5b71d19facce982ab23dc000092220c8ac3f55d8eacd2bcf6b1b3155da",
       "6e870f57bcd2ea6405848da214edd17db84ff4d31358b298220f541e2dc92dbf",
-      "a70fe6b91d873b09a2326ba6abfce0bcf836aaa83b91f9cb34191303901b8476"
+      "a70fe6b91d873b09a2326ba6abfce0bcf836aaa83b91f9cb34191303901b8476",
+      "444153269218d84320e82b44d1373f5bac52f4da0450e6b5a0b48d42e22d73b6"
     ],
     "src/lib/styles/pretendard.css": "c3ee4b128e1af14fd74dd21f75047259eb0098e0cec4acb783727ac37ed3b988",
     "src/routes/+error.svelte": "914f3982287e9f723ee9ff10e33f33e0595b2aabf7ea4e2356554606c67553d7",
-    "src/routes/+layout.svelte": "27a12db05216279a21aed120186027ae223e02b1068e7b2a1fdd2ac15171ad09",
+    "src/routes/+layout.svelte": [
+      "27a12db05216279a21aed120186027ae223e02b1068e7b2a1fdd2ac15171ad09",
+      "7c5e1ba411ad5ec49be4af6f7f0ef5a88c23e1c8373918bfcfba56b3e3ba0653",
+      "116b5eac07d905d6154cafb85b107a2789a63c6afc24d71affe538bd6352fcde"
+    ],
     "src/routes/+page.svelte": [
       "3e5e1b6f7b1b4c4313a74f47f07c17874c2d3e3069e34c975804dd64f662b216",
       "906b330f3fe4fe3dae901243d1ccc484aca679991adfda4b9f7b8dc37419e2e0",
